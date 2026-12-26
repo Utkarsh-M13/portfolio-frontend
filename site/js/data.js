@@ -7,7 +7,7 @@ export const PROJECTS = [
     sections: [
       ['The problem', "Once the club agreed on an event, the paperwork was on me. I'd fill out the entire approval form, then scroll through a really painful site to find a room. It was a hundred questions I already knew the answers to, every single time."],
       ['What it does', "Now I have a short conversation with the agent. It finds rooms, helps me pick one, fills in the whole form and gives me a summary. Nothing gets submitted until I say so."],
-      ['How it works', "It's a simple loop around Claude Opus 5.6: it asks me a question or uses a tool, reads the result, and repeats until it has everything. Regular code handles the exact parts, like checking the event against 40+ approval rules."],
+      ['How it works', "It's an agentic loop around Claude Opus 5.6: it asks me a question or uses a tool, reads the result, and repeats until it has everything. Regular code handles the exact parts, like checking the event against 40+ approval rules."],
       ['The hardest part', "I had to learn how agents work before I could write the loop myself. Then getting it to recognize every page, and making tools for each one, took test after test."],
     ] },
   { id: 'datafixer', key: ['Python', 'Gemini', 'BigQuery', 'FastAPI'], line: "A team of agents that cleans messy company data, and asks a person when it isn't sure.", stat: ["15+", "agents, one per kind of error"], parts: [["Data", "CSV, Excel, BigQuery"], ["15 agents", "each hunts one kind of error"], ["Confidence", "sure fixes apply, unsure ones wait"], ["Review", "a person sees a live diff", "gate"]], n: 'II', group: 1, title: 'DataFixer', kind: 'Agentic data cleaning · Virtusa', date: 'Summer 2026',

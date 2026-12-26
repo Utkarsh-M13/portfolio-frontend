@@ -44,19 +44,20 @@
 html.past .corner{opacity:0;pointer-events:none}
 .topnav a.rs{color:var(--gold)}
 .o2world path.blob{fill:none;stroke-width:1;transition:stroke-dashoffset 3s cubic-bezier(.65,0,.35,1)}
-.o2world path.blob.g1{stroke:rgba(216,180,106,.22)}
-.o2world path.blob.g2{stroke:rgba(244,239,230,.1)}
-.o2g{position:absolute;margin:0;max-width:440px;font:400 14px/1.4 var(--sans);color:var(--ink2);opacity:0;transition:opacity 1s .8s;pointer-events:none}
-.o2g.g2{color:var(--ink3)}
+.o2world path.blob.g1{stroke:rgba(216,180,106,.24)}
+.o2world path.blob.g2{stroke:rgba(244,239,230,.16)}
+.o2g{position:absolute;margin:0;max-width:460px;font:400 17px/1.35 var(--sans);color:var(--ink);letter-spacing:.005em;opacity:0;transition:opacity 1s .8s;pointer-events:none}
+.o2g.g2{color:var(--ink2)}
 .o2.drawn .o2g{opacity:1}
 .o2s.g1{opacity:.75}
-.o2s.g2{opacity:.5}
-.o2s.g2 i{width:7px;height:7px;box-shadow:0 0 0 4px rgba(244,239,230,.04),0 0 16px 1px rgba(244,239,230,.35)}
-.o2s.g2 span{font-size:16px}
+.o2s.g2{opacity:.68}
+.o2s.g2 i{width:8px;height:8px}
+.o2s.g2 span{font-size:18px}
 .o2s.nb{opacity:.85}.o2s.sel,.o2s:hover{opacity:1}
 .o2card p.draft,.cs p.draft{display:table;font:500 11px/1 var(--mono);margin:0 0 18px;padding:6px 10px;border:1px dashed rgba(216,180,106,.6);border-radius:6px;color:var(--gold);letter-spacing:.12em;text-transform:uppercase}
 @media (max-width:700px){.tr{top:12px;right:12px;gap:6px}.tr .skip,.corner{min-height:40px;padding:0 13px;font-size:13px}}
-@media (max-width:389px){.tr{flex-direction:column;align-items:flex-end}.topnav a{padding:9px 9px}.topnav a::after{left:9px;right:9px}.o2g{max-width:350px;font-size:12.5px}.o2s span{font-size:13px;width:auto;white-space:nowrap}.o2s.g2 span{font-size:12.5px}.o2{min-height:740px}}
+@media (max-width:389px){.tr{flex-direction:column;align-items:flex-end}}
+@media (max-width:700px){.topnav a{padding:9px 9px}.topnav a::after{left:9px;right:9px}.o2g{max-width:330px;font-size:14.5px}.o2s span{font-size:13px;width:auto;white-space:nowrap}.o2s.g2 span{font-size:13px}.o2{min-height:740px}}
 .roadm{display:none}
 @media (max-width:700px){#about .roadm{display:block;margin-top:64px}
 #about .roadm .ab-cap{font:500 12px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin-bottom:14px}
@@ -72,6 +73,8 @@ html.past .corner{opacity:0;pointer-events:none}
 .rmdots button[aria-current="true"] span{background:var(--gold);transform:scale(1.25)}
 .rmdots button:focus-visible{outline:2px solid var(--gold);outline-offset:-4px;border-radius:50%}
 .rmhint{text-align:center;font:400 12px/1 var(--sans);color:var(--ink3);margin-top:2px}}
+.o2lede{margin:18px 0 0;max-width:22em;font:400 21px/1.4 var(--sans);color:var(--ink)}
+@media (max-width:700px){.o2lede{margin-top:10px;font-size:16.5px;max-width:20em}}
 </style>
 </head>
 <body>

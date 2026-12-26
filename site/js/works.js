@@ -9,20 +9,22 @@ const viz = (kind) => `<canvas class="viz" data-viz="${kind}"></canvas>`;
 function mountAll(root) { root.querySelectorAll('canvas[data-viz]').forEach((c) => mountViz(c, c.dataset.viz)); root.querySelectorAll('[data-open]').forEach((el) => el.addEventListener('click', () => openCS(el.dataset.open))); }
 
 // preview only: stands in for text Utkarsh hasn't written yet
+// preview switch: ?sky=b draws the two group outlines; the default is the plain sky
+const GROUPED = new URLSearchParams(location.search).get('sky') === 'b';
 const DRAFT = '<p class="draft">Text coming</p>';
-// lines stay inside each group so the two constellations read as separate
-const LINKS = [['agent', 'datafixer'], ['agent', 'crm'], ['agent', 'kws'], ['agent', 'boilerpark'], ['boilerpark', 'kws'], ['crm', 'horse'], ['horse', 'boilerpark'], ['datafixer', 'crm'],
-  ['trader', 'har'], ['har', 'site'], ['site', 'trader']];
+// one sky: a line means two projects have something real in common, whichever group they're in
+const LINKS = [['agent', 'datafixer'], ['agent', 'crm'], ['agent', 'kws'], ['kws', 'har'], ['har', 'boilerpark'], ['datafixer', 'trader'], ['trader', 'crm'], ['boilerpark', 'agent'],
+  ['horse', 'har'], ['horse', 'boilerpark'], ['site', 'trader']];
 const PL = {
   obs2: { name: 'A · Observatory II', blurb: 'The night sky from the hero, with every project as a star; the constellation draws itself in. The agent is featured from the start. Hover or tap any star to feature it instead; click the featured star (or "Open") for the case study. Arrow keys step through them.',
-    html: () => `<section class="o2" id="o2"><canvas class="o2bg" id="o2bg"></canvas><div class="o2head"><div class="wrap"><h2 class="sh">Projects</h2></div></div>
-      <div class="o2world" id="o2w"><svg id="o2svg"></svg>${[1, 2].map((g) => `<p class="o2g g${g}" data-g="${g}">${esc(GROUPS[g])}</p>`).join('')}${P.map((p, i) => `<button class="o2s g${p.group}${p.lead ? ' lead' : ''}" data-id="${p.id}" style="--dl:${(i * 0.57) % 4}s"><i></i><span>${esc(p.title)}</span></button>`).join('')}</div>
+    html: () => `<section class="o2" id="o2"><canvas class="o2bg" id="o2bg"></canvas><div class="o2head"><div class="wrap"><h2 class="sh">Projects</h2>${GROUPED ? '' : '<p class="o2lede">Problems I found, and what I built to fix them.</p>'}</div></div>
+      <div class="o2world" id="o2w"><svg id="o2svg"></svg>${GROUPED ? [1, 2].map((g) => `<p class="o2g g${g}" data-g="${g}">${esc(GROUPS[g])}</p>`).join('') : ''}${P.map((p, i) => `<button class="o2s${GROUPED ? ' g' + p.group : ''}${p.lead ? ' lead' : ''}" data-id="${p.id}" style="--dl:${(i * 0.57) % 4}s"><i></i><span>${esc(p.title)}</span></button>`).join('')}</div>
       <div class="o2card" id="o2c"></div></section>`,
     after: () => {
       const sec = $('#o2'), svg = $('#o2svg'), cv = $('#o2bg'), C = $('#o2c');
       const stars = [...sec.querySelectorAll('.o2s')], reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const PD = { agent: [66, 37], datafixer: [53, 23], kws: [82, 20], boilerpark: [90, 42], crm: [55, 50], horse: [76, 54], trader: [58, 77], har: [72, 84], site: [87, 76] };
-      const PM = { datafixer: [20, 20], kws: [76, 20], agent: [48, 26.7], crm: [18, 33.2], boilerpark: [82, 33.2], horse: [50, 37.9], trader: [20, 52], site: [80, 52], har: [50, 56.3] };
+      const PD = { datafixer: [51, 25], kws: [83, 21], agent: [65, 41], boilerpark: [89, 52], crm: [55, 56], horse: [76, 59], trader: [47, 71], site: [62, 80], har: [79, 76] };
+      const PM = { datafixer: [20, 26], kws: [78, 25], agent: [50, 32], crm: [18, 39], boilerpark: [82, 38], horse: [52, 44], trader: [20, 54], har: [80, 54], site: [50, 59.5] };
       let cur = null, w = 0, h = 0, POS2 = PD;
       // a soft outline around one group: the hull of its stars and names, rounded out with a little wobble so it reads as a shape, not a box
       const hull = (pts) => { pts = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
@@ -40,13 +42,13 @@ const PL = {
         const bb = ring.reduce((b, [x, y]) => [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)], [1e9, 1e9, -1e9, -1e9]); blobBox[g] = bb;
         return `<path class="blob g${g}" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:${sec._drawn ? 0 : 1}" d="M${ring.map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join('L')}Z"/>`; };
       const blobBox = {};
-      // each group's line sits just under its outline, or beside it when there's no room below
-      const label = () => sec.querySelectorAll('.o2g').forEach((el) => { const [x0, , x1, y1] = blobBox[el.dataset.g], room = h - y1 > el.offsetHeight + 28;
-        el.style.left = Math.min(w - el.offsetWidth - 16, Math.max(16, room ? x0 + 12 : x0 - el.offsetWidth - 14)) + 'px'; el.style.top = (room ? y1 + 10 : (blobBox[el.dataset.g][1] + y1) / 2 - el.offsetHeight / 2) + 'px'; el.style.textAlign = room ? 'left' : 'right'; });
+      // each group's line sits outside its outline: the first above it, the second below it (or beside it when there's no room)
+      const label = () => sec.querySelectorAll('.o2g').forEach((el) => { const [x0, y0, , y1] = blobBox[el.dataset.g], eh = el.offsetHeight, up = el.dataset.g === '1', room = h - y1 > eh + 28;
+        el.style.left = Math.min(w - el.offsetWidth - 16, Math.max(16, up || room ? x0 + 12 : x0 - el.offsetWidth - 14)) + 'px'; el.style.top = (up ? y0 - eh - 6 : room ? y1 + 8 : (y0 + y1) / 2 - eh / 2) + 'px'; el.style.textAlign = up || room ? 'left' : 'right'; });
       const pt = (id) => [POS2[id][0] / 100 * w, POS2[id][1] / 100 * h];
       const lay = () => { w = sec.clientWidth; h = sec.clientHeight; POS2 = matchMedia('(max-width: 860px)').matches ? PM : PD; /* matches the card's 860px breakpoint */ stars.forEach((s) => { const [x, y] = pt(s.dataset.id); s.style.left = x + 'px'; s.style.top = y + 'px'; });
-        svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.innerHTML = [1, 2].map(blob).join('') + LINKS.map(([a, b]) => { const [x1, y1] = pt(a), [x2, y2] = pt(b), L = Math.hypot(x2 - x1, y2 - y1); return `<line data-a="${a}" data-b="${b}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke-dasharray:${L};stroke-dashoffset:${sec._drawn ? 0 : L}"/>`; }).join('');
-        label(); if (cur) hot(cur); };
+        svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.innerHTML = (GROUPED ? [1, 2].map(blob).join('') : '') + LINKS.map(([a, b]) => { const [x1, y1] = pt(a), [x2, y2] = pt(b), L = Math.hypot(x2 - x1, y2 - y1); return `<line data-a="${a}" data-b="${b}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke-dasharray:${L};stroke-dashoffset:${sec._drawn ? 0 : L}"/>`; }).join('');
+        if (GROUPED) label(); if (cur) hot(cur); };
       // drawn once; CSS fades the three layers, so nothing repaints per frame
       const layers = [cv, cv.cloneNode(), cv.cloneNode()]; layers.slice(1).forEach((c) => cv.after(c)); layers.forEach((c, i) => c.classList.add('o2l' + i));
       let vis = false;
