@@ -1,7 +1,5 @@
-// GET /api/last -> the last track played on Spotify (used by the Music tile).
-// Needs CLIENT_ID, CLIENT_SECRET and REFRESH_TOKEN in Vercel's environment variables.
-// Errors say only "unavailable" (no Spotify details) and are cached for 5 minutes, so a Spotify outage
-// doesn't turn every page view into two upstream calls. Only the song, artists and link are returned.
+// GET /api/last: last Spotify track for the Music tile. Needs CLIENT_ID, CLIENT_SECRET, REFRESH_TOKEN in Vercel env vars.
+// Generic errors, cached 5 min, so an outage doesn't cost two Spotify calls per page view.
 function fail(res, status = 502) {
   res.setHeader('Cache-Control', 's-maxage=300');
   res.status(status).json({ error: 'unavailable' });

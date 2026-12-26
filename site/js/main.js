@@ -26,7 +26,6 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
   const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-  // ---- split the name into letters for the reveal
   let li = 0;
   document.querySelectorAll('[data-split]').forEach((el) => {
     const txt = el.textContent;
@@ -53,15 +52,14 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
     if (pst) pst.src = pst.dataset.src;
     document.documentElement.classList.add('no-webgl');
     loader.classList.add('done');
-    intro.classList.add('in', 'hint');
+    intro.classList.add('in', 'hint'); document.documentElement.classList.add('mark-short');
     cue.classList.add('out');
   };
 
   async function loadAssets() {
     const meta = await (await fetch('assets/meta.json')).json();
     const names = ['wall', 'adam', 'adam_geo', 'god', 'god_geo'];
-    // the wall is a smooth, low-contrast image: lossy WebP flattens its grain into 8 px blocks that the lighting shows,
-    // so it ships as 4:4:4 AVIF (falls back to the WebP where AVIF can't be decoded)
+    // AVIF 4:4:4: lossy WebP showed 8 px blocks under the moving light
     const files = names.map((n) => n + `_${tier}.` + (n === 'wall' ? 'avif' : 'webp'));
     const total = files.reduce((s, f) => s + (meta.bytes?.[f] || 150000), 0);
     let got = 0;
@@ -124,7 +122,7 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 60);
 
-    // ---- world units: 1 unit = 1000 fresco pixels, origin at the meeting point of the fingertips
+    // 1 unit = 1000 fresco px, origin at the fingertips
     const M = A.meta;
     const C = [(M.adam.tip[0] + M.god.tip[0]) / 2, (M.adam.tip[1] + M.god.tip[1]) / 2];
     const WALL_Z = -0.2;
@@ -146,8 +144,8 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
       uCandle: { value: 0 },
       uHourFig: { value: new THREE.Vector3(1, 1, 1) },
     };
-    // ---- the hour of the wall: the marble is lit by the visitor's own clock (?hour=18.5 to preview)
-    const HOURK = [ // [hour, light rgb, window glow rgba, light x%, light y% (0 = top), candle]
+    // lit by the visitor's local hour (?hour=18.5 to preview)
+    const HOURK = [ // [hour, light rgb, glow rgba, light x%, light y%, candle]
       [0, [52, 48, 62], [0, 0, 0, 0], 50, 100, 1], [5, [60, 57, 72], [0, 0, 0, 0], 50, 100, 0.85], [7, [196, 204, 222], [180, 200, 255, 0.14], 12, 40, 0],
       [10, [238, 237, 230], [255, 250, 235, 0.14], 30, 10, 0], [13, [255, 255, 255], [255, 252, 240, 0.12], 50, 0, 0], [16, [248, 236, 212], [255, 225, 170, 0.2], 72, 18, 0],
       [18.5, [240, 186, 124], [255, 165, 70, 0.4], 94, 56, 0], [20, [118, 104, 132], [255, 120, 60, 0.12], 96, 80, 0.35], [22, [58, 54, 70], [0, 0, 0, 0], 50, 100, 1], [24, [52, 48, 62], [0, 0, 0, 0], 50, 100, 1]];
@@ -221,7 +219,6 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
     adam.mesh.renderOrder = 2; god.mesh.renderOrder = 3;
     scene.add(adam.group, god.group);
 
-    // ---- plaster wall
     const [wx, wy, ww, wh] = M.wall.rect;
     const wallRect = new THREE.Vector4((wx - C[0]) / 1000, -(wy + wh - C[1]) / 1000, ww / 1000, wh / 1000);
     const wallMat = new THREE.ShaderMaterial({
@@ -252,7 +249,6 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
     wall.renderOrder = 0;
     scene.add(wall);
 
-    // ---- spark sprite
     const sparkMat = new THREE.ShaderMaterial({
       uniforms: { uI: { value: 0 }, uFlick: { value: 1 }, uTime: { value: 0 } },
       vertexShader: sparkVert, fragmentShader: sparkFrag,
@@ -264,7 +260,6 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
     spark.frustumCulled = false;
     scene.add(spark);
 
-    // ---- particles: dust in the light, embers from the spark
     const N = reduced ? 0 : Q.parts;
     const nDust = Math.round(N * 0.38);
     const pPos = new Float32Array(N * 3), pDat = new Float32Array(N * 4), pVel = new Float32Array(N * 3);
@@ -311,7 +306,6 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
           const x = pPos[j], y = pPos[j + 1];
           pVel[j] += (Math.sin(y * 2.1 + t * 0.3 + i) * 0.004 - pVel[j] * 0.5) * dt;
           pVel[j + 1] += (Math.cos(x * 1.7 + t * 0.25 + i * 0.3) * 0.003 + 0.002 - pVel[j + 1] * 0.5) * dt;
-          // anticipation: motes drift toward the gap as the fingers close in
           const d2 = x * x + y * y;
           if (charge > 0 && d2 < 0.8) {
             const k = charge * 0.06 * dt / (0.05 + d2);
@@ -338,7 +332,6 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
       pGeo.attributes.aData.needsUpdate = true;
     }
 
-    // ---- post: bloom, then sRGB output, then ripple / flash / vignette / grain
     const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: Q.msaa });
     const composer = new EffectComposer(renderer, rt);
     composer.addPass(new RenderPass(scene, camera));
@@ -372,9 +365,9 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
       if (reduced) needsStatic = true;
     }
 
-    // ---- camera framing keyframes: centre (x, y) and visible width at the fingertip plane
+    // camera keyframes: centre (x, y) and visible width at the fingertips
     const CAM_WIDE = [{ x: 0.2, y: 0.15, w: 3.75 }, { x: 0.03, y: 0.07, w: 2.45 }, { x: 0.03, y: -0.16, w: 3.0 }];
-    const CAM_TALL = [{ x: 0.06, y: 0.02, w: 2.75, r: 0.5 }, { x: 0.0, y: 0.0, w: 1.8, r: 0.42 }, { x: 0.0, y: -0.24, w: 2.5, r: 0.36 }];   // phones: zoomed out so both faces stay in frame (12/26)
+    const CAM_TALL = [{ x: 0.06, y: 0.02, w: 2.75, r: 0.5 }, { x: -0.07, y: 0.0, w: 1.95, r: 0.42 }, { x: 0.0, y: -0.24, w: 2.5, r: 0.36 }];   // phones: wider so both faces fit
     const tanHalf = () => Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const fitDist = (w, hMin) => Math.max(w / 2 / (tanHalf() * camera.aspect), hMin / 2 / tanHalf());
 
@@ -388,13 +381,11 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
 
     const progress = () => {
       const r = hero.getBoundingClientRect();
-      const total = r.height - 2 * H;       // the last screen of the hero is the hand-off to the projects
+      const total = r.height - 2 * H;       // the last screen hands off to Projects
       return total > 0 ? mapPS(clamp(-r.top / total)) : 1;
     };
-    // scroll -> story: the approach gets ~37% of the scroll, the transformation ~55%, the settled name the rest.
-    // Purely scroll-driven (no time caps), so the page and the animation never disagree.
+    // scroll-driven only, no timers, so the page and the animation never drift apart
     function mapPS(r) { const PS_KNOTS = [[0, 0], [0.375, T_TOUCH], [0.925, 0.9], [1, 1]]; for (let i = 1; i < PS_KNOTS.length; i++) { const [r0, p0] = PS_KNOTS[i - 1], [r1, p1] = PS_KNOTS[i]; if (r <= r1) return p0 + (p1 - p0) * (r - r0) / (r1 - r0); } return 1; }
-    // 0 -> 1 while the projects slide up over the pinned dot field
     const exitP = () => { const r = hero.getBoundingClientRect(); const total = r.height - 2 * H; return clamp((-r.top - total) / H); };
     const credit = $('.credit');
     let frozen = false;
@@ -405,13 +396,12 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
     const v3 = new THREE.Vector3();
     const dbgTau = (() => { const v = new URLSearchParams(location.search).get('tau'); return v === null ? null : +v; })();
     const dbgRT = (() => { const v = new URLSearchParams(location.search).get('rt'); return v === null ? null : +v; })();
-    const T_TOUCH = 0.46;            // approach takes less scroll; the transition gets more
+    const T_TOUCH = 0.46;
     const dbgMorph = (() => { const v = new URLSearchParams(location.search).get('morph'); return v === null ? null : +v; })();
     let last = performance.now();
     let needsStatic = true;
     let firstFrame = true;
-    // drop resolution only for a machine that is slow all the time: skip the first 2 s (page still loading),
-    // judge by the median frame of each 120-frame window, and need two slow windows in a row
+    // lower resolution only when a phone stays slow; load hitches don't count
     const perf = { t0: 0, last: 0, buf: [], slow: 0, low: false };
 
     function update(now) {
@@ -420,18 +410,17 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
       if (!reduced) {
         let step = (progress() - st.ps) * (1 - Math.exp(-dt * 7));
         st.ps += step;
-        // landing in the projects directly (nav link, skip link) snaps the hero to its end state behind them
+        // arriving by a link: show the end state, not a half-played scene
         if (exitP() > 0.5) st.ps = 1;
       }
       const ps = st.ps;
 
       const q = clamp(ps / T_TOUCH);
-      const k = Math.pow(1 - q, 1.2);           // remaining separation, 1 -> 0 (gentle last inch)
-      const ce = lerp(q, easeInOut(q), 0.45);   // steadier pace, no long slow start
+      const k = Math.pow(1 - q, 1.2);
+      const ce = lerp(q, easeInOut(q), 0.45);
       const post = smooth(T_TOUCH + 0.03, 0.9, ps);
       const wipe = smooth(T_TOUCH + 0.05, 0.86, ps);
 
-      // touch -> spark
       if (!st.touched && q >= 0.999) {
         st.touched = true;
         if (now - st.sparkT > 900 && !reduced) { st.sparkT = now; burst(); }
@@ -442,13 +431,11 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
       const fresh = Math.exp(-tau * 1.7);
       const charge = reduced ? 0 : smooth(0.8, 1.0, q) * (1 - st.sustain);
 
-      // reveal after load
       const rt0 = dbgRT !== null ? dbgRT : (now - st.t0) / 1000;
       const revWall = reduced ? 1 : smooth(0, 1.6, rt0);
       const revA = reduced ? 1 : smooth(0.3, 2.6, rt0);
       const revG = reduced ? 1 : smooth(0.45, 2.9, rt0);
 
-      // figures drift together, unrotating in depth
       const fl = Math.sin(t * 0.55) * 0.007 * k;
       adam.group.position.set(-0.34 * k, -0.04 * k + fl, -0.08 * k);
       adam.group.rotation.set(0.05 * k, 0.36 * k, -0.06 * k);
@@ -464,7 +451,6 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
       for (const f of [adam, god]) { f.mat.uniforms.uMorph.value = morph; f.mat.uniforms.uTime.value = t; }
       god.mat.uniforms.uReveal.value = revG;
 
-      // camera
       st.sx += (st.mx - st.sx) * (1 - Math.exp(-dt * 2.5));
       st.sy += (st.my - st.sy) * (1 - Math.exp(-dt * 2.5));
       const K = camera.aspect < 0.9 ? CAM_TALL : CAM_WIDE;
@@ -479,18 +465,15 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
       if (K[0].r) camera.rotateZ(-lerp(lerp(K[0].r, K[1].r, ce), K[2].r, post));
       camera.updateMatrixWorld();
 
-      // soft raking light that follows the pointer across the plaster
       if (st.hasPointer) {
         v3.set(st.sx, -st.sy, 0.5).unproject(camera).sub(camera.position).normalize();
         const tt = (WALL_Z - camera.position.z) / v3.z;
         shared.uCursor.value.copy(camera.position).addScaledVector(v3, tt);
       }
       shared.uCursorI.value += ((st.hasPointer ? 1 : 0) * (1 - wipe) - shared.uCursorI.value) * (1 - Math.exp(-dt * 2));
-      // key light follows the pointer a little
       shared.uKeyDir.value.set(-0.52 + st.sx * 0.32 + (q - 0.5) * 0.16, 0.55 - st.sy * 0.2, 0.72).normalize();
       shared.uShadowDir.value.set(-0.36 + st.sx * 0.22 + (q - 0.5) * 0.1, 0.46 - st.sy * 0.14, 0.8).normalize();
 
-      // spark light
       const sparkI = 0.85 * fresh * st.sustain + 0.28 * st.sustain + charge * 0.12;
       shared.uSparkI.value = sparkI;
       shared.uSweepR.value = tau * 1.45;
@@ -503,7 +486,6 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
       spark.quaternion.copy(camera.quaternion);
       spark.scale.setScalar(lerp(0.7, 0.85, st.sustain) * (1 + 0.5 * Math.exp(-tau * 4) * st.sustain));
 
-      // spark position on screen (for ripple + dot-field origin)
       v3.copy(shared.uSpark.value).project(camera);
       const sxp = (v3.x * 0.5 + 0.5), syp = (v3.y * 0.5 + 0.5);
       wallMat.uniforms.uSparkPx.value.set(sxp * W, syp * H);
@@ -517,7 +499,6 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
       fin.uniforms.uFade.value = 1;
       bloom.strength = 0.2 + 0.5 * Math.exp(-tau * 2.5) * st.sustain + 0.1 * st.sustain + charge * 0.1;
 
-      // wall
       const wu = wallMat.uniforms;
       wu.uTime.value = reduced ? 3 : t;
       wu.uWipe.value = wipe;
@@ -528,15 +509,14 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
 
       if (N) stepParticles(dt, t, charge, wipe);
 
-      // DOM
       intro.classList.toggle('in', ps > 0.8 || reduced);
+      document.documentElement.classList.toggle('mark-short', ps > 0.8 || reduced);   // the big name takes over from the corner one
       { const ex = exitP(), f = 1 - smooth(0.0, 0.22, ex);
         adam.mat.uniforms.uFade.value = f; god.mat.uniforms.uFade.value = f;
         parts.visible = f > 0.02;
         sparkMat.uniforms.uI.value *= f; shared.uSparkI.value *= f; shared.uSweepI.value *= f;
-        // the name leaves with the page: it scrolls up exactly as the projects rise
-        credit.style.opacity = ex > 0 ? String(Math.max(0, 1 - ex * 4)) : '';   // the name now scrolls up natively (index.html .lift)
-        // the spark leaves the hero: it flies up to the top bar and becomes the day/night switch (js/eclipse.js)
+        credit.style.opacity = ex > 0 ? String(Math.max(0, 1 - ex * 4)) : '';
+        // feeds the Day/Night switch (off for now)
         if (ex > 0.08 && !st.flown && st.ps > 0.98) { st.flown = true; dispatchEvent(new CustomEvent('spark:fly', { detail: { x: st.sparkX, y: st.sparkY } })); }
         st.exit = ex; }
       intro.classList.toggle('hint', ps > 0.93 || reduced);
@@ -566,7 +546,7 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
     }
 
     addEventListener('resize', resize);
-    // reduced motion renders one still frame; re-render on scroll so the hero still fades out as Projects rise over it
+    // reduced motion draws still frames; redraw on scroll so the hero still fades out
     if (reduced) addEventListener('scroll', () => { needsStatic = true; }, { passive: true });
     resize();
     st.t0 = performance.now();

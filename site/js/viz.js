@@ -1,4 +1,4 @@
-// Small generative previews in the site's dot language. draw(canvas, kind, t)
+
 const GOLD = [216, 180, 106], INK = [244, 239, 230], RED = [255, 74, 51], GREEN = [216, 180, 106];
 const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 function grid(ctx, w, h, cell, f) {
@@ -8,7 +8,7 @@ function grid(ctx, w, h, cell, f) {
   }
 }
 const KINDS = {
-  term(ctx, w, h, t) { // a made-up interview, typed out line by line
+  term(ctx, w, h, t) { // illustrative, not a real interview
     const L = [['agent', "What's the event, and when is it?"], ['you', 'Spring showcase, a Tuesday in late April, 6 to 9 PM'],
       ['agent', 'Will there be food? Who is serving it?'], ['you', 'Pizza from an outside vendor'],
       ['check', 'Room rules: no food allowed here. Flagged.'], ['agent', 'Draft ready. 2 things to fix before you submit.']];
@@ -26,7 +26,7 @@ const KINDS = {
     }
     ctx.fillStyle = rgba(RED, .9); ctx.beginPath(); ctx.arc(w * .93, h * .08, 4 + 1.5 * Math.sin(t * 3), 0, 6.283); ctx.fill();
   },
-  grid(ctx, w, h, t) { // DataFixer: a spreadsheet being cleaned. Bad cells are struck and corrected, duplicate rows struck and removed.
+  grid(ctx, w, h, t) { // DataFixer
     const cols = [['id', .1], ['customer', .2], ['email', .26], ['date', .16], ['amount', .14], ['region', .14]];
     const base = [['10481', 'Ada Okafor', 'ada.o@mail.com', '2026-03-04', '1,240.00', 'West'], ['10482', 'Ben Ortiz', 'ben@ortiz.io', '2026-03-04', '86.50', 'East'],
       ['10483', 'Chen Wei', 'chen.w@mail.com', '2026-03-05', '412.00', 'West'], ['10483', 'Chen Wei', 'chen.w@mail.com', '2026-03-05', '412.00', 'West'],
@@ -44,7 +44,7 @@ const KINDS = {
     ctx.strokeStyle = rgba(INK, .14); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, y0 + rh0); ctx.lineTo(x0 + cw, y0 + rh0); ctx.stroke();
     let y = y0 + rh0; const scanY = y0 + rh0 + scan * rh0 * base.length;
     for (let r = 0; r < base.length; r++) {
-      const pr = (scan * base.length - r); // > 0 once the scan has passed this row
+      const pr = (scan * base.length - r);
       let k = 1; if (dup[r]) k = 1 - Math.min(1, Math.max(0, (pr - 1.6) / 1.2));
       const rh = rh0 * k; if (rh < .5) continue;
       ctx.save(); ctx.beginPath(); ctx.rect(x0, y, cw, rh); ctx.clip(); ctx.globalAlpha = fade * Math.min(1, k * 1.4);
@@ -70,9 +70,9 @@ const KINDS = {
     if (scan < 1.05) { const g = ctx.createLinearGradient(0, scanY - 18, 0, scanY); g.addColorStop(0, 'rgba(216,180,106,0)'); g.addColorStop(1, 'rgba(216,180,106,.16)'); ctx.fillStyle = g; ctx.fillRect(x0, scanY - 18, cw, 18); ctx.fillStyle = rgba(GOLD, .8); ctx.fillRect(x0, scanY, cw, 1); }
     ctx.globalAlpha = 1;
   },
-  wave(ctx, w, h, t) { // wake word: layered audio waves; when a word reaches the window it lights up and is detected
+  wave(ctx, w, h, t) { // wake word
     const mid = h * .5, win = w * .62, sp = w * .11;
-    const words = [0, 1.7, 3.1, 4.9, 6.3]; const L = 7.4; const wake = 3; // index of the wake word in the loop
+    const words = [0, 1.7, 3.1, 4.9, 6.3]; const L = 7.4; const wake = 3;
     const env = (x) => { let a = .06; const tt = t % L; words.forEach((p, i) => { const cx = win + (tt - p) * sp * -1 + 0; const xc = win - (p - tt) * sp; const d = (x - xc) / (w * (i === wake ? .07 : .045)); a += Math.exp(-d * d) * (i === wake ? 1 : .55); }); return a; };
     const tt = t % L, wx = win - (words[wake] - tt) * sp, hit = Math.abs(wx - win) < w * .06;
     for (let k = 0; k < 4; k++) {
@@ -83,7 +83,6 @@ const KINDS = {
       }
       const near = hit ? 1 : 0; ctx.strokeStyle = rgba(k === 0 && near ? GOLD : INK, k === 0 ? .9 : .28); ctx.stroke();
     }
-    // the wake word, gilded while it is inside the window
     ctx.save(); ctx.beginPath(); ctx.rect(wx - w * .09, 0, w * .18, h); ctx.clip(); ctx.beginPath(); ctx.lineWidth = 2;
     for (let x = wx - w * .09; x <= wx + w * .09; x += 2) { const a = env(x), y = mid + Math.sin(x * .045 + t * 4 + 0) * a * h * .3 * Math.sin(x * .009 + t * .7); x > wx - w * .09 ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
     ctx.strokeStyle = rgba(GOLD, .95); ctx.stroke(); ctx.restore();
@@ -92,7 +91,7 @@ const KINDS = {
     ctx.fillStyle = rgba(INK, .45); ctx.fillText('listening · 1 s window', w * .04, h * .1);
     if (hit) { ctx.fillStyle = rgba(GOLD, .95); ctx.fillText('wake word  ✓  120 ms', win - w * .08, h * .93); ctx.fillStyle = rgba(RED, .9); ctx.beginPath(); ctx.arc(w * .955, h * .1, 4, 0, 6.283); ctx.fill(); }
   },
-  bars(ctx, w, h, t) { // BoilerPark: garages seen from above, stalls filling and emptying, live counts
+  bars(ctx, w, h, t) { // BoilerPark
     const G = [['Garage A', .82], ['Garage B', .46], ['Garage C', .97]], fs = Math.max(10, Math.min(13, w / 62));
     ctx.font = `${fs}px "Geist Mono", ui-monospace, monospace`; ctx.textBaseline = 'middle';
     const gw = w * .29, gh = h * .7, gy = h * .2, hash = (a) => { const x = Math.sin(a * 127.1) * 43758.5453; return x - Math.floor(x); };
@@ -115,7 +114,7 @@ const KINDS = {
     ctx.fillStyle = rgba(INK, .5); ctx.fillText(`live · updated ${1 + Math.floor((t * 1.3) % 9)} s ago`, w * .04 + 12, h * .945);
   },
   sensor(ctx, w, h, t) { const ch = [INK, GOLD, [150, 160, 175]]; ch.forEach((c, k) => { ctx.strokeStyle = rgba(c, .85); ctx.lineWidth = 1.6; ctx.beginPath(); for (let x = 0; x <= w; x += 3) { const y = h * (.25 + k * .25) + Math.sin(x * .05 + t * 2 + k) * 12 * Math.sin(x * .011 + k) + Math.sin(x * .21 + t * 5) * 3; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }); },
-  line(ctx, w, h, t) { // Sentiment Trader: SPY candles scrolling, headline mood underneath, buy/sell where they agree
+  line(ctx, w, h, t) { // Sentiment Trader
     const hash = (a) => { const x = Math.sin(a * 91.7 + 3.1) * 43758.5453; return x - Math.floor(x); };
     if (!KINDS._px) { const P = [], S = []; let p = 100; for (let i = 0; i < 600; i++) { const s = Math.sin(i * .21) * .6 + (hash(i) - .5) * .8; S.push(Math.max(-1, Math.min(1, s))); const o = p; p += s * .9 + (hash(i + 7) - .5) * 1.6; const hi = Math.max(o, p) + hash(i + 3) * 1.2, lo = Math.min(o, p) - hash(i + 5) * 1.2; P.push([o, p, hi, lo]); } KINDS._px = P; KINDS._s = S; }
     const P = KINDS._px, S = KINDS._s, step = Math.max(9, w / 70), off = t * 1.6, i0 = Math.floor(off), fr = off - i0, n = Math.ceil(w / step) + 2;
@@ -136,7 +135,7 @@ const KINDS = {
     { const q = Math.floor(t / 3) % heads.length, sc = [.71, .34, -.58, -.42, .66, -.37][q]; ctx.fillStyle = rgba(INK, .55); ctx.fillText(heads[q], w * .02, sy + sh + fs * 1.4); const tw = ctx.measureText(heads[q] + '   ').width; ctx.fillStyle = rgba(sc >= 0 ? GOLD : RED, .95); ctx.fillText((sc >= 0 ? '+' : '') + sc.toFixed(2), w * .02 + tw, sy + sh + fs * 1.4); }
     ctx.fillStyle = rgba(GOLD, .9); ctx.fillText('SPY', w * .02, top - fs * .2); ctx.fillStyle = rgba(INK, .45); ctx.fillText('headline mood · FinBERT', w * .02, sy - sh - fs * .3);
   },
-  cards(ctx, w, h, t) { // CRM: a simple deal pipeline; one client moves through the stages
+  cards(ctx, w, h, t) { // CRM
     const st = ['New lead', 'Showing', 'Offer', 'Closed'], fs = Math.max(10, Math.min(13, w / 62));
     const fixed = [[['The Parks', 'Condo · 4th Ave'], ['L. Grant', '4 bd · Lake Dr']], [['J. Moore', 'Lot · Ridge Rd']], [['S. Khan', '2 bd · Elm Ct']], [['R. Diaz', 'Duplex · Pine']]];
     ctx.font = `${fs}px "Geist Mono", ui-monospace, monospace`; ctx.textBaseline = 'middle';

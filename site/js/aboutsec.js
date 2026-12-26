@@ -1,10 +1,9 @@
-// IV · About: dot portrait (same dot language as the hero), plus either tiles or a road map.
+
 import * as THREE from 'three';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s) => document.querySelector(s);
 const v = 'c';
 
-// ---- dot portrait
 const VS = `attribute vec2 aStart; attribute float aSize, aLum, aRnd;
 uniform float uT, uTime, uDpr; uniform vec2 uMouse, uRes; varying float vLum, vA, vHot;
 float ease(float x){ x = clamp(x,0.,1.); return 1. - pow(1. - x, 3.); }
@@ -37,17 +36,15 @@ function portrait(cv) {
   }
   function frame(now) { if (!t0) t0 = now; const t = (now - t0) / 1000; mat.uniforms.uT.value = reduced ? 9 : t; mat.uniforms.uTime.value = reduced ? 0 : t; mat.uniforms.uMouse.value.set(mouse[0], mouse[1]); renderer.render(scene, cam); if (!reduced && onScreen) requestAnimationFrame(frame); else running = false; }
   img.decode().then(() => { build(); new IntersectionObserver((es) => { onScreen = es[0].isIntersecting; if (onScreen && !running) { started = true; running = true; requestAnimationFrame(frame); } }, { threshold: 0 }).observe(cv); });
-  let lastW = innerWidth; addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; img.complete && build(); });   // phones fire resize when the toolbar hides: ignore height-only changes
+  let lastW = innerWidth; addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; img.complete && build(); });   // phones fire resize when the toolbar hides; only a width change needs a rebuild
   cv.parentElement.addEventListener('pointermove', (e) => { const r = cv.getBoundingClientRect(); mouse = [e.clientX - r.left, e.clientY - r.top]; });
   cv.parentElement.addEventListener('pointerleave', () => { mouse = [-9999, -9999]; });
   window.__aboutStep = (s) => { t0 = performance.now() - s * 1000; };
 }
 portrait($('#me'));
 
-// ---- the road here (variant b)
 async function roadMap(cv) {
   const D = await (await fetch('assets/about_land.json')).json(); const ctx = cv.getContext('2d'); let t0 = 0, vis = false;
-  // the land is the whole world and wraps; you can drag it sideways like turning a globe
   let off = D.start || 0, vel = 0, drag = null, moved = 0; const VIEW = D.view || 1;
   cv.style.cursor = 'grab'; cv.style.touchAction = 'pan-y';
   let geom = null;
@@ -95,7 +92,6 @@ async function roadMap(cv) {
     if (drag && geom) { const dx = e.clientX - drag.last; if (!moved && Math.abs(e.clientX - drag.x) > 4 && Math.abs(e.clientX - drag.x) > Math.abs(e.clientY - drag.y)) { moved = 1; cv.setPointerCapture(drag.id); }
       if (moved) { const now = performance.now(), d = -dx / geom.WW; off += d; vel = d / Math.max(1, now - drag.lt) * 16; drag.lt = now; e.preventDefault(); } drag.last = e.clientX; }
     kick(); });
-  // any touch of the map (tap, drag, arrow keys) brings up the legend; it hides 6 s after the last one
   const leg = document.createElement('div'); leg.className = 'maplegend'; leg.setAttribute('role', 'note');
   leg.innerHTML = '<div><i class="lv"></i>Places I\'ve lived</div><div><i class="bn"></i>Places I\'ve been</div><div><i class="wt"></i>Places I want to go</div>';
   cv.parentElement.append(leg); let legT = 0;
@@ -104,19 +100,18 @@ async function roadMap(cv) {
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('pointerleave', () => { hov = [-1, -1]; if (!moved) end(); });
   addEventListener('keydown', (e) => { if (document.activeElement !== cv) return; if (e.key === 'ArrowLeft') { vel = -0.006; showLeg(true); kick(); } if (e.key === 'ArrowRight') { vel = 0.006; showLeg(true); kick(); } });
   cv.tabIndex = 0;
-  // the key shows the first time the map comes into view, stays while the road draws, then fades on its own
   let legShown = false;
   new IntersectionObserver((es) => { const was = vis; vis = es[0].isIntersecting; if (vis && !was) requestAnimationFrame(frame); if (vis && !legShown) { legShown = true; showLeg(true, reduced ? 4000 : (D.stops.length - 1) / 0.45 * 1000 + 1500); } }, { threshold: 0.2 }).observe(cv);
   addEventListener('resize', () => requestAnimationFrame(frame));
   window.__mapStep = (s) => { t0 = performance.now() - s * 1000; requestAnimationFrame(frame); };
   window.__mapPan = (d) => { off += d; requestAnimationFrame(frame); };
 }
-// phones skip the map entirely (hidden in CSS too). On desktop its 152 KB land file loads only when the map is ~1,000 px away
+// too heavy for phones; on desktop the 152 KB land file loads only once the map is close
 if (v !== 'a' && !matchMedia('(max-width: 700px)').matches) { const road = $('#road'); const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { io.disconnect(); roadMap(road); } }, { rootMargin: '1000px 0px' }); io.observe(road); }
 
 
 
-// Music tile: the last track played, from the site's own /api/last (Spotify, keys live in Vercel's env vars)
+// via our own /api/last so the Spotify keys stay server-side
 (async () => {
   const el = document.getElementById('np'); if (!el) return;
   try {
@@ -126,8 +121,8 @@ if (v !== 'a' && !matchMedia('(max-width: 700px)').matches) { const road = $('#r
     const a = document.createElement('a');
     a.textContent = t.name;
     if (/^https:\/\/open\.spotify\.com\//.test(t.url || '')) { a.href = t.url; a.target = '_blank'; a.rel = 'noopener'; }
-    const by = document.createElement('i'); by.textContent = t.artists || '';   // song and artist: two lines each at most (CSS)
+    const by = document.createElement('i'); by.textContent = t.artists || '';
     a.title = t.name; by.title = t.artists || '';
     el.replaceChildren(a, by); el.title = 'Last played on Spotify';
-  } catch (e) { /* keep "Last played on Spotify" */ }
+  } catch (e) { /* keep the fallback text */ }
 })();

@@ -1,6 +1,6 @@
-// GLSL for the fresco hero. Written in GLSL ES 1.0 style; three.js compiles it as GLSL 3 on WebGL2.
+// Hero shaders, GLSL ES 1.0 style (three.js compiles them as GLSL 3 on WebGL2).
 
-const NOISE = /* glsl */ `
+const NOISE = `
 float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float vnoise(vec2 p){
   vec2 i = floor(p), f = fract(p);
@@ -13,8 +13,7 @@ float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++){ s += a *
 
 const SPARK_COL = `const vec3 SPARK = vec3(1.0, 0.80, 0.55);`;
 
-/* ---------------- figures: displaced, relit painted planes ---------------- */
-export const figVert = /* glsl */ `
+export const figVert = `
 uniform sampler2D uGeo;
 uniform float uDisp;
 uniform float uZ0;
@@ -32,7 +31,7 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
-export const figFrag = (steps) => /* glsl */ `
+export const figFrag = (steps) => `
 precision highp float;
 uniform sampler2D uMap;
 uniform sampler2D uGeo;
@@ -64,10 +63,8 @@ ${NOISE}
 ${SPARK_COL}
 void main(){
   vec4 c = texture2D(uMap, vUv); // premultiplied
-  // painterly emergence from the plaster
   float front = 0.0;
   if (uReveal < 0.999){
-    // paint arrives from the fingertip outward, with a fine broken edge
     vec2 loc = (vUv - 0.5) * uPlane + uCenter;
     float d = length(loc) / length(uPlane);
     float n = fbm(vUv * uPlane * 9.0 + uSeed) * 0.6 + vnoise(vUv * uPlane * 46.0) * 0.4;
@@ -76,7 +73,6 @@ void main(){
     front = (1.0 - smoothstep(0.0, 0.05, abs(thr - 0.02))) * (1.0 - smoothstep(0.8, 1.0, uReveal));
     c *= m;
   }
-  // ---- painting -> dots: a front radiates from the fingertips
   float mo = 0.0, mfront = 0.0;
   vec4 dots = vec4(0.0);
   if (uMorph > 0.001){
@@ -93,11 +89,9 @@ void main(){
     float v = tg.a;
     vec3 trgb = tg.rgb;
     if (uNebOn > 0.5){
-      // the faint cloak drifts like a nebula: slow flowing light, a red tint where it gathers
       vec4 nm = texture2D(uNeb, (cid + 0.5) / uCells);
       float gm = nm.r;
       if (nm.g > 0.5){
-        // the red aura flows: warped noise streaming back off the body
         vec2 hp = cid * vec2(0.07, 0.09);
         vec2 hw = vec2(fbm(hp * 0.8 + vec2(-uTime * 0.05, 3.3)), fbm(hp * 0.8 + vec2(8.1, uTime * 0.04)));
         float hf = fbm(hp + hw * 2.2 - vec2(uTime * 0.11, -uTime * 0.035));
@@ -131,11 +125,9 @@ void main(){
   vec3 N = normalize(uRot * nl);
   vec3 V = normalize(vView);
 
-  // key light: gentle relight around the painted shading
   float ndl = dot(N, uKeyDir);
   float key = mix(1.0, 0.74 + 0.46 * max(ndl, 0.0) + 0.06 * ndl, uRelight);
 
-  // soft self-shadow by marching the height field toward the key light
   vec3 Ll = normalize(transpose(uRot) * uKeyDir);
   float h0 = g.b * uDisp;
   float sh = 1.0;
@@ -149,7 +141,6 @@ void main(){
   float shadow = mix(0.62, 1.0, sh);
   float ao = mix(1.0, g.a, 0.8);
 
-  // the spark is a light source between the fingertips
   vec3 Ls = uSpark - vWorld; float dist = length(Ls); Ls /= max(dist, 1e-4);
   float ndls = max(dot(N, Ls), 0.0);
   float att = 1.0 / (1.0 + pow(dist / 0.3, 2.0));
@@ -170,8 +161,7 @@ void main(){
   gl_FragColor = (paint * (1.0 - mo) + dotsL * mo + edge) * uFade;
 }`;
 
-/* ---------------- wall: plaster, drop shadows, spark light, dot-field bloom ---------------- */
-export const wallVert = /* glsl */ `
+export const wallVert = `
 varying vec3 vWorld;
 void main(){
   vec4 w = modelMatrix * vec4(position, 1.0);
@@ -179,7 +169,7 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
-export const wallFrag = (taps) => /* glsl */ `
+export const wallFrag = (taps) => `
 precision highp float;
 uniform sampler2D uWall;
 uniform vec4 uWallRect;
@@ -287,10 +277,9 @@ void main(){
     vec4 wt = texture2D(uWall, wuv);
     vec3 base = wt.rgb * 0.84;   // keep white marble under the bloom threshold
     float vein = smoothstep(0.16, 0.34, wt.r - wt.b) * smoothstep(0.5, 0.62, wt.g);
-    // plaster micro-relief from luminance, used by the raking spark light
     float lum = dot(base, vec3(0.3, 0.59, 0.11));
     vec3 Nw = normalize(vec3(-dFdx(lum) * 1.2, -dFdy(lum) * 1.2, 1.0));   // marble is polished: barely any relief
-    vec2 hourW = uWallRect.xy + uHourUV * uWallRect.zw;           // where the window light falls
+    vec2 hourW = uWallRect.xy + uHourUV * uWallRect.zw;
     vec2 pc = vec2(0.12, 0.12) + (hourW - (uWallRect.xy + vec2(0.5, 0.78) * uWallRect.zw)) * 0.55;
     float r = length((vWorld.xy - pc) * vec2(0.46, 0.74));
     float pool = mix(1.04, 0.42, smoothstep(0.2, 1.9, r));
@@ -305,7 +294,6 @@ void main(){
       amb = 1.0 - (1.0 - aa) * (1.0 - ag);
     }
     col = base * pool * (1.0 - uShadow * sh) * (1.0 - uAmb * amb);
-    // the hour of the wall: daylight colour, a soft window glow, a candle at night
     {
       col *= uHourTint;
       vec2 dg = (vWorld.xy - hourW) / uWallRect.zw;
@@ -317,7 +305,6 @@ void main(){
         col += base * lin(vec3(1.0, 0.62, 0.3)) * uCandle * fl * 0.8 * exp(-dot(dcn * vec2(1.7, 1.25), dcn * vec2(1.7, 1.25)) * 6.5) * (1.0 - 0.6 * uShadow * sh);
       }
     }
-    // glimmering gold: slow travelling sheen + cursor highlight + sparkles, only on veins
     {
       float lit = (1.0 - uShadow * sh);
       float band = dot(vWorld.xy, normalize(vec2(0.8, 0.45))) - (mod(uTime * 0.22, 7.0) - 3.5);
@@ -340,12 +327,10 @@ void main(){
     vec3 Lc = uCursor + vec3(0.0, 0.0, 0.5) - vWorld; float dc = length(uCursor.xy - vWorld.xy); Lc = normalize(Lc);
     col += base * vec3(1.0, 0.93, 0.82) * uCursorI * 0.13 * exp(-dc * dc / 0.16) * (0.4 + 1.2 * max(dot(Nw, Lc), 0.0));
     col *= uReveal;
-    // plaster scorches just ahead of the burning front
     float scorch = (1.0 - smoothstep(0.0, 0.05, e)) * step(0.0, e) * live;
     col *= 1.0 - scorch * 0.55;
   }
 
-  // the old site's dot field blooms out of the spark
   if (inside > 0.001){
     vec3 field = dotField(px, uTime);
     float glow = exp(-rr * 9.0);
@@ -354,7 +339,6 @@ void main(){
     col = mix(col, field, inside);
   }
   if (live > 0.0){
-    // the edge burns: hot core, thin violet fringe outside it
     float core = exp(-pow(e / 0.0035, 2.0));
     float fringe = exp(-pow((e - 0.009) / 0.006, 2.0));
     col += (mix(SPARK, vec3(1.0, 0.5, 0.2), 0.35) * 1.6 * core + accent * 0.32 * fringe) * live;
@@ -362,12 +346,11 @@ void main(){
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-/* ---------------- spark sprite ---------------- */
-export const sparkVert = /* glsl */ `
+export const sparkVert = `
 varying vec2 vUv;
 void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
-export const sparkFrag = /* glsl */ `
+export const sparkFrag = `
 precision highp float;
 uniform float uI;
 uniform float uFlick;
@@ -392,8 +375,7 @@ void main(){
   gl_FragColor = vec4(col * uI * uFlick * edge, 1.0);
 }`;
 
-/* ---------------- particles: dust motes + embers ---------------- */
-export const partVert = /* glsl */ `
+export const partVert = `
 attribute vec4 aData; // size, alpha, heat, unused
 uniform float uScale;
 varying float vA;
@@ -405,7 +387,7 @@ void main(){
   vA = aData.y; vHeat = aData.z;
 }`;
 
-export const partFrag = /* glsl */ `
+export const partFrag = `
 precision highp float;
 varying float vA;
 varying float vHeat;
@@ -418,7 +400,6 @@ void main(){
   gl_FragColor = vec4(col * a, 1.0);
 }`;
 
-/* ---------------- final pass (after OutputPass, sRGB) ---------------- */
 export const finalShader = {
   uniforms: {
     tDiffuse: { value: null },
@@ -430,10 +411,10 @@ export const finalShader = {
     uVig: { value: 0.5 },
     uFade: { value: 1 },
   },
-  vertexShader: /* glsl */ `
+  vertexShader: `
 varying vec2 vUv;
 void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: /* glsl */ `
+  fragmentShader: `
 precision highp float;
 uniform sampler2D tDiffuse;
 uniform vec2 uRes;

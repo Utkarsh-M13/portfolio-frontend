@@ -21,10 +21,10 @@ const PL = {
       const PM = { agent: [52, 34], datafixer: [24, 22], kws: [78, 17], boilerpark: [82, 44], har: [62, 53], trader: [18, 48], crm: [36, 41] };
       let cur = null, w = 0, h = 0, POS2 = PD;
       const pt = (id) => [POS2[id][0] / 100 * w, POS2[id][1] / 100 * h];
-      const lay = () => { w = sec.clientWidth; h = sec.clientHeight; POS2 = matchMedia('(max-width: 860px)').matches ? PM : PD; /* same breakpoint as the card's bottom layout */ stars.forEach((s) => { const [x, y] = pt(s.dataset.id); s.style.left = x + 'px'; s.style.top = y + 'px'; });
+      const lay = () => { w = sec.clientWidth; h = sec.clientHeight; POS2 = matchMedia('(max-width: 860px)').matches ? PM : PD; /* matches the card's 860px breakpoint */ stars.forEach((s) => { const [x, y] = pt(s.dataset.id); s.style.left = x + 'px'; s.style.top = y + 'px'; });
         svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.innerHTML = LINKS.map(([a, b]) => { const [x1, y1] = pt(a), [x2, y2] = pt(b), L = Math.hypot(x2 - x1, y2 - y1); return `<line data-a="${a}" data-b="${b}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke-dasharray:${L};stroke-dashoffset:${sec._drawn ? 0 : L}"/>`; }).join('');
         if (cur) hot(cur); };
-      // starfield drawn once into three layers; CSS fades the layers out of phase (composited, no per-frame repaint)
+      // drawn once; CSS fades the three layers, so nothing repaints per frame
       const layers = [cv, cv.cloneNode(), cv.cloneNode()]; layers.slice(1).forEach((c) => cv.after(c)); layers.forEach((c, i) => c.classList.add('o2l' + i));
       let vis = false;
       const seed = () => { const d = Math.min(1.5, devicePixelRatio || 1); const cx = layers.map((c) => { c.width = w * d; c.height = h * d; const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h); return x; });
@@ -40,7 +40,7 @@ const PL = {
         clearTimeout(C._t); C._t = setTimeout(() => { C.innerHTML = `<div class="rn">${p.n}</div><div class="k">${esc(p.kind)} · ${esc(p.date)}</div><h3>${esc(p.title)}</h3><p>${esc(p.line)}</p><div class="st"><b>${esc(p.stat[0])}</b><span>${esc(p.stat[1])}</span></div><button class="go" type="button">Open the case study →</button>`;
           C.querySelector('.go').addEventListener('click', () => openCS(id)); C.classList.add('on'); }, C._shown ? 110 : 0); C._shown = true; };
       const hover = matchMedia('(hover:hover)').matches;
-      // hover intent: switch only once the pointer rests on a star (~140 ms), so moving across the sky to the card's button doesn't swap the card
+      // short delay so crossing other stars on the way to the card doesn't switch it
       stars.forEach((st) => { if (hover) { st.addEventListener('pointerenter', () => { clearTimeout(st._h); st._h = setTimeout(() => show(st.dataset.id), 140); }); st.addEventListener('pointerleave', () => clearTimeout(st._h)); }
         st.addEventListener('focus', () => show(st.dataset.id));
         st.addEventListener('click', () => { clearTimeout(st._h); if (cur === st.dataset.id) openCS(cur); else show(st.dataset.id); }); });
@@ -57,17 +57,15 @@ const EL = {
         + `<div class="tlm"><button class="tg" type="button" aria-expanded="false">More ↓</button><div class="body"><div><div class="tech">${e.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>${e.where ? `<div class="where">${esc(e.where)}</div>` : ''}</div></div></div></div>`; }).join('')}</div></div></section>`; },
     after: () => { const els = [...document.querySelectorAll('.tl .e')], io = new IntersectionObserver((es) => es.forEach((x) => x.isIntersecting && x.target.classList.add('in')), { threshold: .2 }); els.forEach((e) => io.observe(e));
       document.querySelectorAll('.tl .tlm .tg').forEach((t) => t.addEventListener('click', () => { const m = t.parentElement, on = !m.classList.contains('on'); m.classList.toggle('on', on); t.setAttribute('aria-expanded', on); t.textContent = on ? 'Less ↑' : 'More ↓'; }));
-      // gold fills the line down to 55% of the screen; each dot lights when the gold reaches it
       const tlw = document.querySelector('.tlw'), fill = tlw.querySelector('.fill'); let tick = 0;
       const upd = () => { tick = 0; const r = tlw.getBoundingClientRect(), h = Math.max(0, Math.min(r.height, innerHeight * 0.55 - r.top)); fill.style.height = h + 'px'; els.forEach((e) => e.classList.toggle('lit', e.getBoundingClientRect().top - r.top + 14 <= h)); };
       addEventListener('scroll', () => { if (!tick) tick = requestAnimationFrame(upd); }, { passive: true }); addEventListener('resize', upd); upd(); } },
 };
-// ---------- case study
-const PHOTO = ['plain', 'toned'].find((v) => v === new URLSearchParams(location.search).get('photos')); // preview only: ?photos=plain|toned (allow-listed)
+const PHOTO = ['plain', 'toned'].find((v) => v === new URLSearchParams(location.search).get('photos')); // allow-listed: this value goes into HTML
 const cs = $('#cs'), panel = $('.panel', cs); let last = null;
 function openCS(id) {
   const p = byId[id]; if (!p) return; const i = P.indexOf(p), prev = P[(i + P.length - 1) % P.length], next = P[(i + 1) % P.length];
-  panel.innerHTML = `<div class="top"><span class="eyebrow">${p.n} · Case study</span><button class="x" type="button">Close</button></div><div class="cshero">${PHOTO && p.photo ? `<img class="csphoto ${PHOTO}" src="${p.photo}" alt="">` : viz(p.viz)}</div><div class="in"><div class="eyebrow cs-tech" style="color:var(--ink3)">${(p.key || p.stack.slice(0, 4)).map(esc).join(' · ')}</div><h3 id="csT">${esc(p.title)}</h3><p class="one">${esc(p.one)}</p>${statsHTML(p)}<div class="tags" style="margin-bottom:22px">${p.stack.map((s) => `<span class="pill">${esc(s)}</span>`).join('')}</div>${p.sections.map(([h, t]) => `<div class="sec"><h5>${esc(h)}</h5><p>${esc(t)}</p></div>`).join('')}<div class="sec"><h5>Built with</h5><p class="bw">${p.stack.map(esc).join(' · ')}</p></div><div class="nav"><button data-go="${prev.id}">← ${esc(prev.title)}</button><button data-go="${next.id}">${esc(next.title)} →</button></div></div>`;
+  panel.innerHTML = `<div class="top"><span class="eyebrow">${p.n} · Case study</span><button class="x" type="button">Close</button></div><div class="cshero">${PHOTO && p.photo ? `<img class="csphoto ${PHOTO}" src="${p.photo}" alt="">` : viz(p.viz)}</div><div class="in"><div class="eyebrow cs-tech" style="color:var(--ink3)">${(p.key || p.stack.slice(0, 4)).map(esc).join(' · ')}</div><h3 id="csT">${esc(p.title)}</h3><p class="one">${esc(p.one)}</p>${p.links ? `<p class="cslinks">${p.links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} <span aria-hidden="true">↗</span></a>`).join('')}</p>` : ''}${statsHTML(p)}<div class="tags" style="margin-bottom:22px">${p.stack.map((s) => `<span class="pill">${esc(s)}</span>`).join('')}</div>${p.sections.map(([h, t]) => `<div class="sec"><h5>${esc(h)}</h5><p>${esc(t)}</p></div>`).join('')}<div class="sec"><h5>Built with</h5><p class="bw">${p.stack.map(esc).join(' · ')}</p></div><div class="nav"><button data-go="${prev.id}">← ${esc(prev.title)}</button><button data-go="${next.id}">${esc(next.title)} →</button></div></div>`;
   panel.querySelectorAll('canvas[data-viz]').forEach((c) => mountViz(c, c.dataset.viz));
   panel.querySelector('.x').addEventListener('click', closeCS); panel.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => openCS(b.dataset.go)));
   last = last || document.activeElement; cs.classList.add('on'); cs.inert = false; document.documentElement.classList.add('cs-open'); cs.setAttribute('aria-hidden', 'false'); panel.scrollTop = 0; panel.querySelector('.x').focus();
@@ -76,11 +74,9 @@ function openCS(id) {
 cs.inert = true;
 function closeCS() { cs.classList.remove('on'); cs.inert = true; document.documentElement.classList.remove('cs-open'); cs.setAttribute('aria-hidden', 'true'); last?.focus?.(); last = null; history.replaceState(null, '', location.pathname + location.search); }
 $('.scrim', cs).addEventListener('click', closeCS); addEventListener('keydown', (e) => { if (e.key === 'Escape' && cs.classList.contains('on')) closeCS(); });
-// ---------- render: projects (Observatory II) and experience (Timeline). Earlier layout variants were removed 12/26 (backup kept outside the repo).
 for (const [id, L] of [['#P', PL.obs2], ['#E', EL.timeline]]) { const root = $(id); root.innerHTML = L.html(); mountAll(root); L.after?.(); }
 if (byId[location.hash.slice(1)]) openCS(location.hash.slice(1));
 
-// ---------- top nav: appears once the hero is passed, marks the current section
 { const nav = $('#topnav'), links = [...nav.querySelectorAll('a')], secs = links.map((a) => document.getElementById(a.dataset.s));
   let tick = 0; const upd = () => { tick = 0; const P0 = secs[0].getBoundingClientRect().top; const past = P0 < innerHeight * 0.35;
     nav.classList.toggle('on', past); document.documentElement.classList.toggle('past', past);

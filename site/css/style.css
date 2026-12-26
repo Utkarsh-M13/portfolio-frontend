@@ -19,7 +19,6 @@ body {
 }
 a { color: inherit; }
 
-/* ---------- chrome ---------- */
 .skip {
   position: fixed; z-index: 30; top: 16px; right: 16px;
   display: inline-flex; align-items: center; gap: 8px;
@@ -40,7 +39,6 @@ a { color: inherit; }
 .bar { position: fixed; z-index: 29; top: 22px; left: 22px; mix-blend-mode: difference; color: #fff; pointer-events: none; }
 .mark { font: italic 400 26px/1 var(--serif); letter-spacing: 0.01em; }
 
-/* ---------- hero ---------- */
 .hero { position: relative; height: 600vh; }
 .stage {
   position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden;
@@ -50,7 +48,7 @@ a { color: inherit; }
 .poster { object-fit: cover; object-position: 50% 42%; opacity: 0; }
 .no-webgl .poster { opacity: 1; }
 .no-webgl #gl { display: none; }
-/* no WebGL: the poster holds for one screen, then Projects (opaque here) rises over it */
+/* no WebGL: the poster holds one screen, then Projects covers it */
 .no-webgl .hero { height: 200vh; height: 200svh; }
 .no-webgl #P { background: #101010; }
 
@@ -124,7 +122,6 @@ a { color: inherit; }
 .loader-line { width: 140px; height: 1px; background: rgba(244, 239, 230, 0.14); overflow: hidden; }
 .loader-line i { display: block; height: 100%; width: 100%; background: var(--ink); transform-origin: left; transform: scaleX(0); transition: transform 0.25s ease; }
 
-/* ---------- next section ---------- */
 .work { min-height: 100vh; background: var(--night); display: grid; place-items: center; padding: 96px 20px; outline: none; }
 .work-in { max-width: 640px; text-align: center; }
 .work h2 { margin: 0 0 14px; font: 400 clamp(40px, 5vw, 64px)/1.05 var(--serif); }
@@ -149,11 +146,5 @@ a { color: inherit; }
 }
 
 
-/* preview control for the hour of the wall (prototype only) */
-.hourctl { position: fixed; z-index: 30; right: 20px; bottom: 16px; display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 14px; border-radius: 999px; background: rgba(14, 13, 12, 0.62); border: 1px solid rgba(255, 255, 255, 0.14); backdrop-filter: blur(10px); font: 400 12.5px/1 var(--sans); color: var(--ink-2); }
-.hourctl #hourlab { min-width: 160px; white-space: nowrap; }
-.hourctl input { width: 130px; accent-color: #d8b46a; }
-.hourctl button { font: inherit; color: var(--ink); background: none; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 999px; padding: 5px 10px; cursor: pointer; }
-@media (max-width: 700px) { .hourctl { left: 12px; right: 12px; bottom: 40px; justify-content: space-between; } .hourctl input { flex: 1; width: auto; } .hourctl #hourlab { min-width: 0; } }
 html.hour-dark .cue, html.hour-dark .credit { color: rgba(244, 239, 230, 0.62); }
 html.hour-dark .cue i { background: linear-gradient(rgba(244,239,230,0), rgba(244,239,230,.6)); }

@@ -1,10 +1,10 @@
-// 404: a fallen statue drawn in dots on the night dot field. A gold dotted "road" runs from the statue's hand to the way home.
+// 404: a fallen statue in dots; the gold road leads home.
 import * as THREE from 'three';
 
 const STATUES = {
   hand: {
     src: 'assets/fallen_hand.png',
-    tip: [0, 0],            // filled in from the asset's meta (fingertip, image fraction)
+    tip: [0, 0],
     eyebrow: '404 · Page not found',
     h1: 'All roads lead home.',
     p: 'This one didn\u2019t. The page you wanted has fallen, or was never built.',
@@ -25,10 +25,11 @@ const STATUES = {
 };
 
 const qs = new URLSearchParams(location.search);
-// a random statue on each visit; ?statue=hand|marcus pins one
+// ?statue=hand|marcus pins one
 const key = Object.hasOwn(STATUES, qs.get('statue') || '') ? qs.get('statue') : (Math.random() < 0.5 ? 'hand' : 'marcus');
-// easter egg: "Something you haven't seen yet" on the About page lands here with ?from=next
-const S = qs.get('from') === 'next' ? { ...STATUES[key], eyebrow: '404 · Not yet', h1: 'You wandered a bit far from home.', p: 'Some things aren\u2019t ready to be seen yet. Good thing all roads lead back home.', btn: 'Take the road home' } : STATUES[key];
+// the About page's "coming soon" link lands here with ?from=next
+if (qs.get('from') === 'next') document.title = 'Not yet · Utkarsh Majithia';
+const S = qs.get('from') === 'next' ? { ...STATUES[key], eyebrow: 'Not yet · Nice try', h1: 'Hey, you weren\u2019t supposed to find this yet.', p: 'This one\u2019s still being carved. Come back soon. Until then, all roads lead back home.', btn: 'Fine, take me home' } : STATUES[key];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s) => document.querySelector(s);
 
@@ -105,7 +106,6 @@ async function build() {
   const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
   const ox = box.x0 + (bw - dw) * box.ax, oy = box.y1 - dh;
   tip = [ox + S.tip[0] * dw, oy + S.tip[1] * dh];
-  // sample on a grid
   const g = W <= 760 ? 3.6 : Math.max(3.8, Math.min(5.2, dh / 190));
   const cw = Math.ceil(dw / g), ch = Math.ceil(dh / g);
   const oc = document.createElement('canvas'); oc.width = cw; oc.height = ch;
@@ -116,7 +116,7 @@ async function build() {
   for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
     const o = (j * cw + i) * 4, al = d[o + 3] / 255; if (al < 0.35) continue;
     const gild = d[o + 1] / 255; let lum = d[o] / 255; if (S.tone) lum = Math.min(1, Math.max(Math.pow(lum, 0.66) * 1.12, gild));
-    const edge = (ch - j) / ch; if (edge < 0.035 && Math.random() < (0.035 - edge) / 0.035 * 0.7) continue; // crumbling break
+    const edge = (ch - j) / ch; if (edge < 0.035 && Math.random() < (0.035 - edge) / 0.035 * 0.7) continue;
     const x = ox + (i + 0.5) * g + (Math.random() - 0.5) * g * 0.25, y = oy + (j + 0.5) * g + (Math.random() - 0.5) * g * 0.25;
     const rnd = Math.random();
     const push = (dust) => {
@@ -126,7 +126,6 @@ async function build() {
       ST.push(reduced ? x : W / 2 + Math.cos(a) * rr, reduced ? y : H / 2 + Math.sin(a) * rr);
     };
     push(0);
-    // the break: cells near the broken edge shed dust
     if (j > dustY0) { const below = j + 1 < ch ? d[o + cw * 4 + 3] / 255 : 0; if (below < 0.35 || Math.random() < 0.22) push(1); }
   }
   if (pts) { scene.remove(pts); pts.geometry.dispose(); }
@@ -147,7 +146,6 @@ async function build() {
   window.__fallen = { dots: P.length / 3, tip };
 }
 
-// the road: dots flowing from the statue's hand to the button
 function drawRoad(t) {
   const c = road.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
   const b = $('.f-btn').getBoundingClientRect(); if (!b.width) return;
