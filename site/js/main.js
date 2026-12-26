@@ -374,7 +374,7 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
 
     // ---- camera framing keyframes: centre (x, y) and visible width at the fingertip plane
     const CAM_WIDE = [{ x: 0.2, y: 0.15, w: 3.75 }, { x: 0.03, y: 0.07, w: 2.45 }, { x: 0.03, y: -0.16, w: 3.0 }];
-    const CAM_TALL = [{ x: 0.06, y: 0.02, w: 2.75, r: 0.5 }, { x: 0.0, y: 0.0, w: 1.8, r: 0.42 }, { x: 0.0, y: -0.24, w: 2.0, r: 0.36 }];   // phones: zoomed out so both faces stay in frame (12/26)
+    const CAM_TALL = [{ x: 0.06, y: 0.02, w: 2.75, r: 0.5 }, { x: 0.0, y: 0.0, w: 1.8, r: 0.42 }, { x: 0.0, y: -0.24, w: 2.5, r: 0.36 }];   // phones: zoomed out so both faces stay in frame (12/26)
     const tanHalf = () => Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const fitDist = (w, hMin) => Math.max(w / 2 / (tanHalf() * camera.aspect), hMin / 2 / tanHalf());
 
