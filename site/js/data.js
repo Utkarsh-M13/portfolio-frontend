@@ -34,7 +34,7 @@ export const PROJECTS = [
       ['The hardest part', "Leading the team. I had to keep everyone talking to the client and delivering on time, and when something was left over, I built it myself."],
     ] },
   // placeholders: text comes from Utkarsh; nothing here beyond the name and what he has said
-  { id: 'horse', n: 'V', title: 'Hippotherapy Horse', kind: 'EPICS team project', date: 'Freshman year', viz: 'horse', stack: [],
+  { id: 'horse', n: 'V', title: 'Hippotherapy Horse', kind: 'EPICS team project', date: 'Freshman year', viz: 'horse', stack: ['Arduino', 'C++', 'Python'],
     line: "A mechanical horse for children who can't safely ride a real one.", stat: ['~2%', "from a real horse's movement"],
     stats: [['~2%', "from a real horse's movement"]], sections: [
       ['The problem', "Children with conditions like cerebral palsy or muscular dystrophy can struggle to sit up and hold their balance. Riding a horse is used as therapy, because its movement exercises their back and core. But a real horse can scare them, and a fall is dangerous."],
@@ -53,7 +53,7 @@ export const PROJECTS = [
     ] },
   { id: 'trader', links: [['GitHub', 'https://github.com/Utkarsh-M13/Sentiment-Analysis-Trader'], ['Live dashboard', 'https://sat.utkarsh-dev.com/']], key: ['FinBERT', 'PyTorch', 'AWS Lambda', 'React'], photo: 'assets/proj_trader.webp', line: "Reads market news and decides when to buy or sell, with paper money.", stat: ["+10.3%", "paper-trading return, Mar to Dec 2026"], parts: [["News", "market headlines"], ["FinBERT", "reads the mood"], ["Signal", "mood becomes a SPY signal"], ["Lambda", "runs serverless", "gate"]], n: 'VII', title: 'Sentiment Trader', kind: 'NLP · Finance', date: 'Dec 2025',
     stats: [['+10.3%', 'paper-trading return, Mar 3 to Dec 24, 2026 (SPY, price only: +8.7%)'], ['0.94', 'Sharpe ratio (SPY: 0.87)'], ['−9.6%', 'max drawdown (SPY: −11.0%)']],
-    stack: ['FinBERT', 'PyTorch', 'AWS Lambda', 'Docker', 'Supabase', 'React'], viz: 'line', sections: [
+    stack: ['FinBERT', 'Hugging Face', 'PyTorch', 'Polygon.io', 'AWS Lambda', 'Docker', 'Supabase', 'React', 'Figma'], viz: 'line', sections: [
       ['Why I built it', "I'd never done any machine learning, and I was already into markets. So I set out to build a model that could beat the S&P 500, and teach myself as I went."],
       ['What it does', "It reads market news, scores how positive or negative it is, and decides how much of an S&P 500 fund to buy or sell with paper money. A dashboard shows how the portfolio is doing against the market. I designed it myself and learned Figma along the way."],
       ['How it works', "I fine-tuned FinBERT, a language model for financial text, on about a decade of news articles, then backtested it and tested it on data it had never seen, to make sure it wasn't overfitting. New articles come in about every 30 minutes, the model scores them, and the scores set the trade."],
