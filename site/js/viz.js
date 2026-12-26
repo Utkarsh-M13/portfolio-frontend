@@ -8,6 +8,24 @@ function grid(ctx, w, h, cell, f) {
   }
 }
 const KINDS = {
+  hands(ctx, w, h, t) { // portfolio website: two dotted fingertips close in, then a spark
+    const c = (t % 6) / 6, close = Math.min(1, c / .55), gap = .2 - .17 * (1 - (1 - close) ** 3), spark = c > .55 ? Math.sin(Math.min(1, (c - .55) / .45) * Math.PI) : 0;
+    const seg = (x, y, ax, ay, bx, by, r) => { const dx = bx - ax, dy = (by - ay) * h / w, px = x - ax, py = (y - ay) * h / w, k = Math.max(0, Math.min(1, (px * dx + py * dy) / (dx * dx + dy * dy))); return r - Math.hypot(px - k * dx, py - k * dy); };
+    grid(ctx, w, h, Math.max(7, w / 70), (x, y) => {
+      const L = seg(x, y, -.1, .62, .5 - gap, .5, .035), R = seg(x, y, 1.1, .38, .5 + gap, .5, .035), s = spark * Math.max(0, 1 - Math.hypot(x - .5, (y - .5) * h / w) / .07);
+      if (s > .05) return [s, GOLD]; if (L > 0) return [.5 + Math.min(.5, L * 20), INK]; if (R > 0) return [.5 + Math.min(.5, R * 20), GOLD]; return [0]; });
+  },
+  horse(ctx, w, h, t) { // hippotherapy horse, illustrative: two actuators lift a saddle to follow a walking gait
+    const g = (s) => .6 * Math.sin(s * 5.2) + .4 * Math.sin(s * 10.4 + 1), base = h * .86, amp = h * .05, x1 = w * .4, x2 = w * .6;
+    ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+    for (const [col, lag, a] of [[GOLD, 0, .35], [INK, .12, .9]]) { ctx.strokeStyle = rgba(col, a); ctx.beginPath();
+      for (let i = 0; i <= 80; i++) { const x = w * (.08 + .84 * i / 80), y = h * .24 - amp * .9 * g(t - lag - (1 - i / 80) * 2.4); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
+    ctx.font = `${Math.max(10, Math.min(13, w / 50))}px "Geist Mono", ui-monospace, monospace`; ctx.fillStyle = rgba(GOLD, .6); ctx.fillText('horse', w * .08, h * .1); ctx.fillStyle = rgba(INK, .7); ctx.fillText('actuators', w * .2, h * .1);
+    const top = [x1, x2].map((x, k) => base - h * .3 - amp * g(t - .12 - k * .18));
+    ctx.strokeStyle = rgba(INK, .25); ctx.beginPath(); ctx.moveTo(w * .25, base); ctx.lineTo(w * .75, base); ctx.stroke();
+    [x1, x2].forEach((x, k) => { ctx.fillStyle = rgba(INK, .14); ctx.fillRect(x - 9, base - h * .2, 18, h * .2); ctx.fillStyle = rgba(GOLD, .8); ctx.fillRect(x - 3, top[k], 6, base - h * .2 - top[k]); });
+    ctx.strokeStyle = rgba(INK, .9); ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x1 - w * .1, top[0] - (top[1] - top[0]) * .5); ctx.lineTo(x2 + w * .1, top[1] + (top[1] - top[0]) * .5); ctx.stroke();
+  },
   term(ctx, w, h, t) { // illustrative, not a real interview
     const L = [['agent', "What's the event, and when is it?"], ['you', 'Spring showcase, a Tuesday in late April, 6 to 9 PM'],
       ['agent', 'Will there be food? Who is serving it?'], ['you', 'Pizza from an outside vendor'],

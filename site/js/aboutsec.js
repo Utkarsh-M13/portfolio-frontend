@@ -109,6 +109,49 @@ async function roadMap(cv) {
 // too heavy for phones; on desktop the 152 KB land file loads only once the map is close
 if (v !== 'a' && !matchMedia('(max-width: 700px)').matches) { const road = $('#road'); const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { io.disconnect(); roadMap(road); } }, { rootMargin: '1000px 0px' }); io.observe(road); }
 
+// phones: one city at a time; a tap flies the view along the gold line to the next stop
+async function roadPhone(root) {
+  const D = await (await fetch('assets/about_land.json')).json(), A = D.aspect, cv = root.querySelector('canvas'), ctx = cv.getContext('2d');
+  const LINES = { 'Mumbai': 'Where I grew up.', 'Dubai': 'Where I went to school.', 'West Lafayette': 'Hail Purdue.' };
+  const C = D.stops.map(([n, u, q]) => ({ n, x: u * A, y: q })), last = C.length - 1;
+  // the same lifted curve as the desktop map, in map units (x across, y down)
+  const curve = (a, b, u) => { const mx = (a.x + b.x) / 2, my = Math.min(a.y, b.y) - Math.abs(b.x - a.x) * 0.22, i = 1 - u; return [i * i * a.x + 2 * i * u * mx + u * u * b.x, i * i * a.y + 2 * i * u * my + u * u * b.y]; };
+  const at = (s) => { const k = Math.min(last - 1, Math.floor(s)); return curve(C[k], C[k + 1], s - k); };
+  const gap = Math.sqrt(A / D.pts.length);
+  let s = 0, from = 0, to = 0, t0 = 0, dur = 1, raf = 0, played = false;
+  const dots = root.querySelector('.rmdots'), nm = root.querySelector('.rmname'), ln = root.querySelector('.rmline');
+  C.forEach((c, k) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', c.n); b.innerHTML = '<span></span>'; b.addEventListener('click', (e) => { e.stopPropagation(); go(k); }); dots.append(b); });
+  const label = (k) => { nm.textContent = C[k].n; ln.textContent = LINES[C[k].n] || ''; [...dots.children].forEach((b, i) => b.setAttribute('aria-current', i === k)); };
+  function draw(e) {
+    const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    const [px, py] = at(s), far = Math.abs(at(to)[0] - at(from)[0]) + Math.abs(to - from) * 0.05, span = 0.42 + Math.sin(Math.PI * e) * Math.min(far * 0.75, 0.75), k = w / span;
+    const X = (x) => w / 2 + (x - px) * k, Y = (y) => h / 2 + (y - py) * k, r = Math.max(0.8, Math.min(1.6, gap * k * 0.28));
+    ctx.fillStyle = 'rgba(244,239,230,.22)';
+    for (const [u, q] of D.pts) { let x = u * A; x += Math.round((px - x) / A) * A; const sx = X(x), sy = Y(q); if (sx < -3 || sx > w + 3 || sy < -3 || sy > h + 3) continue; ctx.beginPath(); ctx.arc(sx, sy, r, 0, 6.283); ctx.fill(); }
+    // the line shows the road travelled so far, in the site's dotted gold
+    const n = Math.ceil(s * 90); ctx.fillStyle = 'rgba(232,196,120,.85)';
+    for (let i = 0; i <= n; i++) { const [x, y] = at(Math.min(s, i / 90)); ctx.beginPath(); ctx.arc(X(x), Y(y), 1.6, 0, 6.283); ctx.fill(); }
+    C.forEach((c, i) => { const x = X(c.x), y = Y(c.y), here = Math.abs(s - i) < 0.02, R = here ? 6 : 4.5;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, R * 4); g.addColorStop(0, `rgba(232,196,120,${here ? .5 : .3})`); g.addColorStop(1, 'rgba(232,196,120,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 4, 0, 6.283); ctx.fill();
+      ctx.fillStyle = 'rgb(232,196,120)'; ctx.strokeStyle = 'rgba(13,12,11,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, R, 0, 6.283); ctx.stroke(); ctx.fill(); });
+  }
+  function go(k) {
+    if (k === to && !raf) return; from = s; to = k; label(k); played = true; cancelAnimationFrame(raf); raf = 0;
+    if (reduced) { s = to; draw(0); return; }
+    t0 = performance.now(); dur = 1100 + 450 * Math.abs(to - from) + (Math.abs(C[to].x - C[Math.round(from)].x) > 0.5 ? 500 : 0);
+    const f = (now) => { const t = Math.min(1, (now - t0) / dur), e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; s = from + (to - from) * e; draw(t); raf = t < 1 ? requestAnimationFrame(f) : 0; };
+    raf = requestAnimationFrame(f);
+  }
+  const stage = root.querySelector('.rmstage'), next = () => go((to + 1) % C.length);
+  stage.addEventListener('click', next); stage.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } });
+  label(0); draw(0); addEventListener('resize', () => draw(0));
+  // one flight by itself, so people see that it moves
+  if (!reduced) new IntersectionObserver((es, io) => { if (es[0].isIntersecting) { io.disconnect(); setTimeout(() => { if (!played) go(1); }, 700); } }, { threshold: 0.6 }).observe(stage);
+}
+if (matchMedia('(max-width: 700px)').matches) { const rm = $('.roadm'); const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { io.disconnect(); roadPhone(rm); } }, { rootMargin: '800px 0px' }); io.observe(rm); }
+
 
 
 // via our own /api/last so the Spotify keys stay server-side

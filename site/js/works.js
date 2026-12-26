@@ -1,5 +1,5 @@
 
-import { PROJECTS, EXPERIENCE } from './data.js';
+import { PROJECTS, EXPERIENCE, GROUPS } from './data.js';
 import { mountViz } from './viz.js';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -8,22 +8,45 @@ const statsHTML = (p) => `<div class="stats">${p.stats.map(([b, s]) => `<div><b>
 const viz = (kind) => `<canvas class="viz" data-viz="${kind}"></canvas>`;
 function mountAll(root) { root.querySelectorAll('canvas[data-viz]').forEach((c) => mountViz(c, c.dataset.viz)); root.querySelectorAll('[data-open]').forEach((el) => el.addEventListener('click', () => openCS(el.dataset.open))); }
 
-const LINKS = [['agent', 'datafixer'], ['agent', 'crm'], ['agent', 'kws'], ['kws', 'har'], ['har', 'boilerpark'], ['datafixer', 'trader'], ['trader', 'crm'], ['boilerpark', 'agent']];
+// preview only: stands in for text Utkarsh hasn't written yet
+const DRAFT = '<p class="draft">Text coming</p>';
+// lines stay inside each group so the two constellations read as separate
+const LINKS = [['agent', 'datafixer'], ['agent', 'crm'], ['agent', 'kws'], ['agent', 'boilerpark'], ['boilerpark', 'kws'], ['crm', 'horse'], ['horse', 'boilerpark'], ['datafixer', 'crm'],
+  ['trader', 'har'], ['har', 'site'], ['site', 'trader']];
 const PL = {
   obs2: { name: 'A · Observatory II', blurb: 'The night sky from the hero, with every project as a star; the constellation draws itself in. The agent is featured from the start. Hover or tap any star to feature it instead; click the featured star (or "Open") for the case study. Arrow keys step through them.',
     html: () => `<section class="o2" id="o2"><canvas class="o2bg" id="o2bg"></canvas><div class="o2head"><div class="wrap"><h2 class="sh">Projects</h2></div></div>
-      <div class="o2world" id="o2w"><svg id="o2svg"></svg>${P.map((p, i) => `<button class="o2s ${p.lead ? 'lead' : ''}" data-id="${p.id}" style="--dl:${(i * 0.57) % 4}s"><i></i><span>${esc(p.title)}</span></button>`).join('')}</div>
+      <div class="o2world" id="o2w"><svg id="o2svg"></svg>${[1, 2].map((g) => `<p class="o2g g${g}" data-g="${g}">${esc(GROUPS[g])}</p>`).join('')}${P.map((p, i) => `<button class="o2s g${p.group}${p.lead ? ' lead' : ''}" data-id="${p.id}" style="--dl:${(i * 0.57) % 4}s"><i></i><span>${esc(p.title)}</span></button>`).join('')}</div>
       <div class="o2card" id="o2c"></div></section>`,
     after: () => {
       const sec = $('#o2'), svg = $('#o2svg'), cv = $('#o2bg'), C = $('#o2c');
       const stars = [...sec.querySelectorAll('.o2s')], reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const PD = { agent: [64, 50], datafixer: [50, 30], kws: [83, 25], boilerpark: [89, 62], har: [75, 81], trader: [47, 72], crm: [57, 64] };
-      const PM = { agent: [52, 34], datafixer: [24, 22], kws: [78, 17], boilerpark: [82, 44], har: [62, 53], trader: [18, 48], crm: [36, 41] };
+      const PD = { agent: [66, 37], datafixer: [53, 23], kws: [82, 20], boilerpark: [90, 42], crm: [55, 50], horse: [76, 54], trader: [58, 77], har: [72, 84], site: [87, 76] };
+      const PM = { datafixer: [20, 20], kws: [76, 20], agent: [48, 26.7], crm: [18, 33.2], boilerpark: [82, 33.2], horse: [50, 37.9], trader: [20, 52], site: [80, 52], har: [50, 56.3] };
       let cur = null, w = 0, h = 0, POS2 = PD;
+      // a soft outline around one group: the hull of its stars and names, rounded out with a little wobble so it reads as a shape, not a box
+      const hull = (pts) => { pts = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+        for (const q of pts) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+        for (const q of pts.slice().reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+        return lo.slice(0, -1).concat(up.slice(0, -1)); };
+      const blob = (g) => { const pts = [], pad = (g === 1 ? 22 : 16) * (POS2 === PM ? .6 : 1); stars.filter((s) => byId[s.dataset.id].group === g).forEach((s, k) => { const x = parseFloat(s.style.left), y = parseFloat(s.style.top), hw = s.offsetWidth / 2 - 10, hh = s.offsetHeight / 2 - 10;
+          for (const [dx, dy] of [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]]) { const r = pad * (.75 + .5 * ((Math.sin(k * 12.9 + dx * .07 + g) + 1) / 2)); for (let a = 0; a < 6.283; a += .5) pts.push([x + dx + r * Math.cos(a), y + dy + r * Math.sin(a)]); } });
+        let ring = hull(pts); const sm = (r) => r.flatMap((q, k) => { const n = r[(k + 1) % r.length]; return [[q[0] * .75 + n[0] * .25, q[1] * .75 + n[1] * .25], [q[0] * .25 + n[0] * .75, q[1] * .25 + n[1] * .75]]; });
+        // densify, push out by a slow wave around the centre, then smooth: the edges bulge instead of running straight
+        ring = ring.flatMap((q, k) => { const n = ring[(k + 1) % ring.length], m = Math.max(1, Math.round(Math.hypot(n[0] - q[0], n[1] - q[1]) / 18)); return Array.from({ length: m }, (_, t) => [q[0] + (n[0] - q[0]) * t / m, q[1] + (n[1] - q[1]) * t / m]); });
+        const mx = ring.reduce((s, q) => s + q[0], 0) / ring.length, my = ring.reduce((s, q) => s + q[1], 0) / ring.length;
+        ring = ring.map(([x, y]) => { const t = Math.atan2(y - my, x - mx), d = pad * (.55 + .45 * Math.sin(3 * t + g * 1.7) + .3 * Math.sin(5 * t + g)); return [x + Math.cos(t) * Math.max(0, d), y + Math.sin(t) * Math.max(0, d)]; });
+        for (let it = 0; it < 3; it++) ring = sm(ring); ring = ring.filter((_, k) => k % 4 === 0);
+        const bb = ring.reduce((b, [x, y]) => [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)], [1e9, 1e9, -1e9, -1e9]); blobBox[g] = bb;
+        return `<path class="blob g${g}" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:${sec._drawn ? 0 : 1}" d="M${ring.map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join('L')}Z"/>`; };
+      const blobBox = {};
+      // each group's line sits just under its outline, or beside it when there's no room below
+      const label = () => sec.querySelectorAll('.o2g').forEach((el) => { const [x0, , x1, y1] = blobBox[el.dataset.g], room = h - y1 > el.offsetHeight + 28;
+        el.style.left = Math.min(w - el.offsetWidth - 16, Math.max(16, room ? x0 + 12 : x0 - el.offsetWidth - 14)) + 'px'; el.style.top = (room ? y1 + 10 : (blobBox[el.dataset.g][1] + y1) / 2 - el.offsetHeight / 2) + 'px'; el.style.textAlign = room ? 'left' : 'right'; });
       const pt = (id) => [POS2[id][0] / 100 * w, POS2[id][1] / 100 * h];
       const lay = () => { w = sec.clientWidth; h = sec.clientHeight; POS2 = matchMedia('(max-width: 860px)').matches ? PM : PD; /* matches the card's 860px breakpoint */ stars.forEach((s) => { const [x, y] = pt(s.dataset.id); s.style.left = x + 'px'; s.style.top = y + 'px'; });
-        svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.innerHTML = LINKS.map(([a, b]) => { const [x1, y1] = pt(a), [x2, y2] = pt(b), L = Math.hypot(x2 - x1, y2 - y1); return `<line data-a="${a}" data-b="${b}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke-dasharray:${L};stroke-dashoffset:${sec._drawn ? 0 : L}"/>`; }).join('');
-        if (cur) hot(cur); };
+        svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.innerHTML = [1, 2].map(blob).join('') + LINKS.map(([a, b]) => { const [x1, y1] = pt(a), [x2, y2] = pt(b), L = Math.hypot(x2 - x1, y2 - y1); return `<line data-a="${a}" data-b="${b}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke-dasharray:${L};stroke-dashoffset:${sec._drawn ? 0 : L}"/>`; }).join('');
+        label(); if (cur) hot(cur); };
       // drawn once; CSS fades the three layers, so nothing repaints per frame
       const layers = [cv, cv.cloneNode(), cv.cloneNode()]; layers.slice(1).forEach((c) => cv.after(c)); layers.forEach((c, i) => c.classList.add('o2l' + i));
       let vis = false;
@@ -33,11 +56,11 @@ const PL = {
           x.fillStyle = dt.g ? `rgba(216,180,106,${a})` : `rgba(244,239,230,${a * .8})`; x.beginPath(); x.arc(dt.x, dt.y, dt.r, 0, 6.283); x.fill(); } };
       const draw = () => {};
       new IntersectionObserver((es) => { vis = es[0].isIntersecting; sec.classList.toggle('live', vis); if (vis) {
-        if (!sec._drawn) { sec._drawn = true; svg.querySelectorAll('line').forEach((l, i) => { l.style.transitionDelay = i * 0.12 + 's'; l.style.strokeDashoffset = 0; }); } } }, { threshold: .25 }).observe(sec);
+        if (!sec._drawn) { sec._drawn = true; svg.querySelectorAll('path, line').forEach((l, i) => { l.style.transitionDelay = i * 0.12 + 's'; l.style.strokeDashoffset = 0; }); sec.classList.add('drawn'); } } }, { threshold: .25 }).observe(sec);
       const hot = (id) => { const nb = new Set(LINKS.filter((l) => l.includes(id)).flat()); stars.forEach((st) => { st.classList.toggle('sel', st.dataset.id === id); st.classList.toggle('nb', nb.has(st.dataset.id) && st.dataset.id !== id); });
         svg.querySelectorAll('line').forEach((l) => l.classList.toggle('hot', l.dataset.a === id || l.dataset.b === id)); };
       const show = (id) => { if (id === cur) return; cur = id; const p = byId[id]; hot(id); C.classList.remove('on');
-        clearTimeout(C._t); C._t = setTimeout(() => { C.innerHTML = `<div class="rn">${p.n}</div><div class="k">${esc(p.kind)} · ${esc(p.date)}</div><h3>${esc(p.title)}</h3><p>${esc(p.line)}</p><div class="st"><b>${esc(p.stat[0])}</b><span>${esc(p.stat[1])}</span></div><button class="go" type="button">Open the case study →</button>`;
+        clearTimeout(C._t); C._t = setTimeout(() => { C.innerHTML = `<div class="rn">${p.n}</div><div class="k">${esc(p.kind)} · ${esc(p.date)}</div><h3>${esc(p.title)}</h3>${p.draft ? DRAFT : `<p>${esc(p.line)}</p><div class="st"><b>${esc(p.stat[0])}</b><span>${esc(p.stat[1])}</span></div>`}<button class="go" type="button">Open the case study →</button>`;
           C.querySelector('.go').addEventListener('click', () => openCS(id)); C.classList.add('on'); }, C._shown ? 110 : 0); C._shown = true; };
       const hover = matchMedia('(hover:hover)').matches;
       // short delay so crossing other stars on the way to the card doesn't switch it
@@ -65,7 +88,7 @@ const PHOTO = ['plain', 'toned'].find((v) => v === new URLSearchParams(location.
 const cs = $('#cs'), panel = $('.panel', cs); let last = null;
 function openCS(id) {
   const p = byId[id]; if (!p) return; const i = P.indexOf(p), prev = P[(i + P.length - 1) % P.length], next = P[(i + 1) % P.length];
-  panel.innerHTML = `<div class="top"><span class="eyebrow">${p.n} · Case study</span><button class="x" type="button">Close</button></div><div class="cshero">${PHOTO && p.photo ? `<img class="csphoto ${PHOTO}" src="${p.photo}" alt="">` : viz(p.viz)}</div><div class="in"><div class="cstop"><div class="eyebrow cs-tech" style="color:var(--ink3)">${(p.key || p.stack.slice(0, 4)).map(esc).join(' · ')}</div>${p.links ? `<p class="cslinks">${p.links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} <span aria-hidden="true">↗</span></a>`).join('')}</p>` : ''}</div><h3 id="csT">${esc(p.title)}</h3><p class="one">${esc(p.one)}</p>${statsHTML(p)}<div class="tags" style="margin-bottom:22px">${p.stack.map((s) => `<span class="pill">${esc(s)}</span>`).join('')}</div>${p.sections.map(([h, t]) => `<div class="sec"><h5>${esc(h)}</h5><p>${esc(t)}</p></div>`).join('')}<div class="sec"><h5>Built with</h5><p class="bw">${p.stack.map(esc).join(' · ')}</p></div><div class="nav"><button data-go="${prev.id}">← ${esc(prev.title)}</button><button data-go="${next.id}">${esc(next.title)} →</button></div></div>`;
+  panel.innerHTML = `<div class="top"><span class="eyebrow">${p.n} · Case study</span><button class="x" type="button">Close</button></div><div class="cshero">${PHOTO && p.photo ? `<img class="csphoto ${PHOTO}" src="${p.photo}" alt="">` : viz(p.viz)}</div><div class="in">${p.draft ? `<div class="cstop"><div class="eyebrow cs-tech" style="color:var(--ink3)">${p.stack.map(esc).join(' · ')}</div></div><h3 id="csT">${esc(p.full || p.title)}</h3>${DRAFT}` : `<div class="cstop"><div class="eyebrow cs-tech" style="color:var(--ink3)">${(p.key || p.stack.slice(0, 4)).map(esc).join(' · ')}</div>${p.links ? `<p class="cslinks">${p.links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} <span aria-hidden="true">↗</span></a>`).join('')}</p>` : ''}</div><h3 id="csT">${esc(p.full || p.title)}</h3><p class="one">${esc(p.one)}</p>${statsHTML(p)}<div class="tags" style="margin-bottom:22px">${p.stack.map((s) => `<span class="pill">${esc(s)}</span>`).join('')}</div>${p.sections.map(([h, t]) => `<div class="sec"><h5>${esc(h)}</h5><p>${esc(t)}</p></div>`).join('')}<div class="sec"><h5>Built with</h5><p class="bw">${p.stack.map(esc).join(' · ')}</p></div>`}<div class="nav"><button data-go="${prev.id}">← ${esc(prev.title)}</button><button data-go="${next.id}">${esc(next.title)} →</button></div></div>`;
   panel.querySelectorAll('canvas[data-viz]').forEach((c) => mountViz(c, c.dataset.viz));
   panel.querySelector('.x').addEventListener('click', closeCS); panel.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => openCS(b.dataset.go)));
   last = last || document.activeElement; cs.classList.add('on'); cs.inert = false; document.documentElement.classList.add('cs-open'); cs.setAttribute('aria-hidden', 'false'); panel.scrollTop = 0; panel.querySelector('.x').focus();
@@ -77,7 +100,7 @@ $('.scrim', cs).addEventListener('click', closeCS); addEventListener('keydown', 
 for (const [id, L] of [['#P', PL.obs2], ['#E', EL.timeline]]) { const root = $(id); root.innerHTML = L.html(); mountAll(root); L.after?.(); }
 if (byId[location.hash.slice(1)]) openCS(location.hash.slice(1));
 
-{ const nav = $('#topnav'), links = [...nav.querySelectorAll('a')], secs = links.map((a) => document.getElementById(a.dataset.s));
+{ const nav = $('#topnav'), links = [...nav.querySelectorAll('a[data-s]')], secs = links.map((a) => document.getElementById(a.dataset.s));
   let tick = 0; const upd = () => { tick = 0; const P0 = secs[0].getBoundingClientRect().top; const past = P0 < innerHeight * 0.35;
     nav.classList.toggle('on', past); document.documentElement.classList.toggle('past', past);
     let cur = -1; secs.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * 0.4) cur = i; }); links.forEach((a, i) => a.classList.toggle('cur', i === cur)); };
