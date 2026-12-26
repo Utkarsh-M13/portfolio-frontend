@@ -52,7 +52,14 @@ export const PROJECTS = [
     one: 'Recognizes activities from raw motion sensor streams with 93.5% accuracy on people it never saw, then runs 3.6x faster on a Raspberry Pi with int8.',
     stats: [['93.5%', 'leave-one-subject-out'], ['3.6×', 'faster with int8']],
     stack: ['Python', 'PyTorch', 'scikit-learn', 'LightGBM', 'Raspberry Pi'], viz: 'sensor', sections: [["The problem","Recognizing activities from motion sensors only matters if it works on people the model has never seen, on a device as small as a Raspberry Pi."],["What it does","Reads raw motion-sensor streams and names the activity, with 93.5% accuracy on people it never saw."],["How it works","Every score is leave-one-subject-out, so each test person is left out of training. Models were built with PyTorch, scikit-learn and LightGBM, and the final one runs 3.6x faster on the Pi in int8."]] },
-  { id: 'site', n: 'IX', draft: true, title: 'Portfolio Website', kind: 'This site', date: 'Dec 2026', viz: 'hands', stack: ['three.js', 'JavaScript', 'Canvas 2D'] },
+  { id: 'site', n: 'IX', title: 'Portfolio Website', kind: 'This site', date: 'Dec 2026', viz: 'hands', stack: ['three.js', 'JavaScript', 'Canvas 2D'],
+    line: "It shows what I can build.",
+    sections: [
+      ['Why I built it', "I made my first portfolio in summer 2024. I still like parts of it, but it had become dated, and I had years of ideas I'd never used. Client projects rarely need glitz, glamour and wonder, so I built a place for them."],
+      ['What it does', "It shows what I can build. I wanted people to be awed from the moment they open it to the moment they read the final line."],
+      ['How it works', "It opens on Michelangelo's Creation of Adam. As you scroll, their fingers meet, a spark goes off, and the painting bursts into thousands of dots. Adam stays human, but God becomes a robot, my depiction of AI. The marble behind them changes with the time of day."],
+      ['The hardest part', "The opening. The robot started as a 3D model and took about 13 tries, and turning both figures into dots without losing their shape was just as hard. I hope you enjoy it."],
+    ] },
 ];
 export const EXPERIENCE = [
   { id: 'snowball', tags: ['TFLite Micro', 'QAT', 'CMSIS-NN', 'Arm Cortex-M33'], line: "I make speech models run fast on tiny chips. A 30-word wake-word model went from 492 ms to 120 ms.", w: 3, s: 2026.58, e: 2026.98, org: 'Snowball Lab', role: 'Undergraduate Researcher', when: 'Aug 2026 – now', y: 2026, where: 'West Lafayette, IN',
