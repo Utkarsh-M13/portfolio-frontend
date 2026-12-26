@@ -18,7 +18,7 @@ const FS = `varying float vLum, vA, vHot; void main(){ vec2 q = gl_PointCoord - 
 function portrait(cv) {
   let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: false }); } catch (e) { return; }
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(); let mat, pts, t0 = 0, started = false, onScreen = false, running = false, mouse = [-9999, -9999], W = 0, H = 0;
-  const img = new Image(); img.src = 'assets/about_me.png';
+  const img = new Image(); img.src = 'assets/about_me.webp';
   function build() {
     const r = cv.getBoundingClientRect(); W = r.width; H = r.height; const dpr = Math.min(2, devicePixelRatio || 1);
     const s = Math.min(W / img.naturalWidth, H / img.naturalHeight), dw = img.naturalWidth * s, dh = img.naturalHeight * s, ox = (W - dw) / 2, oy = H - dh;
@@ -126,7 +126,8 @@ if (v !== 'a' && !matchMedia('(max-width: 700px)').matches) roadMap($('#road'));
     const a = document.createElement('a');
     a.textContent = t.name;
     if (/^https:\/\/open\.spotify\.com\//.test(t.url || '')) { a.href = t.url; a.target = '_blank'; a.rel = 'noopener'; }
-    const by = document.createElement('i'); by.textContent = ' \u00b7 ' + (t.artists || '');
+    const by = document.createElement('i'); by.textContent = t.artists || '';   // song and artist: two lines each at most (CSS)
+    a.title = t.name; by.title = t.artists || '';
     el.replaceChildren(a, by); el.title = 'Last played on Spotify';
   } catch (e) { /* keep "Last played on Spotify" */ }
 })();

@@ -190,7 +190,7 @@ section.block{padding-top:12vh;padding-bottom:10vh}
 .tl .e::after{content:"";position:absolute;top:10px;width:11px;height:11px;border-radius:50%;background:var(--night);border:1px solid var(--gold)}
 .tl .e:nth-child(odd)::after{right:-6px}.tl .e:nth-child(even)::after{left:-6px}
 .yr{font:400 15px/1 var(--mono);letter-spacing:.2em;color:var(--gold)}
-.e h4{font:400 32px/1.05 var(--serif);margin:10px 0 4px}.e .r{color:var(--ink2)}.e ul{list-style:none;padding:0;margin:12px 0 0;color:var(--ink3);font-size:14.5px}.e li{margin:6px 0}
+.e h4,.e h3{font:400 32px/1.05 var(--serif);margin:10px 0 4px}.e .r{color:var(--ink2)}.e ul{list-style:none;padding:0;margin:12px 0 0;color:var(--ink3);font-size:14.5px}.e li{margin:6px 0}
 .e .go{margin-top:10px;background:none;border:0;padding:0;color:var(--gold);font-size:14px}
 .e{opacity:0;transform:translateY(24px);transition:opacity .8s var(--ease),transform .8s var(--ease)}.e.in{opacity:1;transform:none}
 /* ---------- E-B ledger ---------- */
@@ -610,6 +610,12 @@ html.day .ecl-track{-webkit-backdrop-filter:blur(10px) saturate(1.1);backdrop-fi
 html.day .ecl-track{background:linear-gradient(180deg,rgba(31,26,20,.05),rgba(31,26,20,.1));box-shadow:inset 0 0 0 1px rgba(31,26,20,.2),inset 0 1px 3px rgba(31,26,20,.12),0 1px 8px rgba(31,26,20,.08)}
 html.day .ecl-knob{box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 0 0 1px rgba(31,26,20,.14),0 2px 6px rgba(31,26,20,.18)}
 html.day .maplegend{background:rgba(248,243,233,.92);border-color:rgba(148,112,46,.3)}
+/* accessibility (12/26): keyboard focus rings only (no change for mouse users), and the hidden top bar is out of the tab order */
+.o2s:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:6px}
+#about .nvnc .egg:focus-visible{outline:1px solid var(--gold);outline-offset:4px}
+#final .it:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:4px}
+.topnav:not(.on){visibility:hidden;transition:opacity .5s var(--ease),transform .6s var(--ease),visibility 0s .6s}
+#about .mini .np a,#about .mini .np i{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -710,7 +716,7 @@ html.day .maplegend{background:rgba(248,243,233,.92);border-color:rgba(148,112,4
 <div class="ctoast" id="ctoast" role="status" aria-live="polite"></div>
   </div>
 </main>
-<div class="float" id="float"><canvas class="viz" id="floatc"></canvas></div>
+<div class="float" id="float" aria-hidden="true"><canvas class="viz" id="floatc"></canvas></div>
 <div class="cs" id="cs" aria-hidden="true"><div class="scrim"></div><div class="panel" role="dialog" aria-modal="true" aria-labelledby="csT"></div></div>
 
 <script type="module" src="js/main.js"></script>

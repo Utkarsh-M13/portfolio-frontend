@@ -153,7 +153,7 @@ const EL = {
   timeline: { name: 'Timeline', blurb: 'Gold fills the line as you scroll; each role has a 2024-2026 track and a More toggle.',
     html: () => { const R = { 2026: 'MMXXVI', 2025: 'MMXXV', 2024: 'MMXXIV' }, lo = 2024, hi = 2027;
       return `<section class="block wrap"><div class="head"><h2 class="sh">Experience</h2></div><div class="tlw"><div class="fill" aria-hidden="true"></div><div class="tl">${EXPERIENCE.map((e) => { const now = /now/i.test(e.when), a = ((e.s - lo) / (hi - lo)) * 100, b = ((Math.min(e.e, hi) - lo) / (hi - lo)) * 100;
-        return `<div class="e${now ? ' now' : ''}"><div class="yr">${R[e.y]}</div><h4>${esc(e.org)}</h4><div class="r">${esc(e.role)} · ${esc(e.when)}</div><p class="ln">${esc(e.line)}</p>`
+        return `<div class="e${now ? ' now' : ''}"><div class="yr">${R[e.y]}</div><h3>${esc(e.org)}</h3><div class="r">${esc(e.role)} · ${esc(e.when)}</div><p class="ln">${esc(e.line)}</p>`
         + `<div class="tlk" aria-hidden="true"><div class="tlb"><i style="left:${a.toFixed(1)}%;width:${(b - a).toFixed(1)}%"></i>${now ? `<b style="left:${b.toFixed(1)}%"></b>` : ''}</div><div class="tly"><span>2024</span><span>2025</span><span>2026</span></div></div>`
         + `<div class="tlm"><button class="tg" type="button" aria-expanded="false">More ↓</button><div class="body"><div><div class="tech">${e.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>${e.where ? `<div class="where">${esc(e.where)}</div>` : ''}</div></div></div></div>`; }).join('')}</div></div></section>`; },
     after: () => { const els = [...document.querySelectorAll('.tl .e')], io = new IntersectionObserver((es) => es.forEach((x) => x.isIntersecting && x.target.classList.add('in')), { threshold: .2 }); els.forEach((e) => io.observe(e));
