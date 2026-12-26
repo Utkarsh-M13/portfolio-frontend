@@ -22,12 +22,15 @@ const PL = {
       const sec = $('#o2'), svg = $('#o2svg'), cv = $('#o2bg'), C = $('#o2c');
       const stars = [...sec.querySelectorAll('.o2s')], reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const PD = { datafixer: [51, 25], kws: [83, 21], agent: [65, 41], boilerpark: [89, 52], crm: [55, 56], horse: [76, 59], trader: [47, 71], site: [62, 80], har: [79, 76] };
-      const PM = { datafixer: [20, 27], kws: [78, 26], agent: [50, 33], crm: [18, 40], boilerpark: [82, 39], horse: [52, 45], trader: [20, 54], har: [80, 54], site: [50, 59.5] };
+      const PM = { datafixer: [20, 32], kws: [78, 31], agent: [50, 37.3], crm: [18, 43.6], boilerpark: [82, 42.7], horse: [52, 48.1], trader: [20, 56.2], har: [80, 56.2], site: [50, 61.2] };
       let cur = null, w = 0, h = 0, POS2 = PD;
-      const pt = (id) => [POS2[id][0] / 100 * w, POS2[id][1] / 100 * h];
+      // phones: fit the stars between the subtitle and the card, whatever the screen height
+      let band = null; const Y0 = 31, Y1 = 61.2;
+      const pt = (id) => [POS2[id][0] / 100 * w, band ? band[0] + (POS2[id][1] - Y0) / (Y1 - Y0) * band[1] : POS2[id][1] / 100 * h];
       const lay = () => { w = sec.clientWidth; h = sec.clientHeight; POS2 = matchMedia('(max-width: 860px)').matches ? PM : PD; /* matches the card's 860px breakpoint */
         // desktop: the card starts right under the subtitle, so heading, subtitle and project read as one column
-        const ld = sec.querySelector('.o2lede'); C.style.setProperty('--ct', Math.round(ld.getBoundingClientRect().bottom - sec.getBoundingClientRect().top + 40) + 'px'); stars.forEach((s) => { const [x, y] = pt(s.dataset.id); s.style.left = x + 'px'; s.style.top = y + 'px'; });
+        const ld = sec.querySelector('.o2lede'), lb = ld.getBoundingClientRect().bottom - sec.getBoundingClientRect().top; C.style.setProperty('--ct', Math.round(lb + Math.max(56, h * 0.07)) + 'px');
+        band = POS2 === PM ? [lb + 72, Math.max(170, h - 28 - 240 - 30 - (lb + 72))] : null; /* 240: a tall card, 30: room for the lowest name */ stars.forEach((s) => { const [x, y] = pt(s.dataset.id); s.style.left = x + 'px'; s.style.top = y + 'px'; });
         svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.innerHTML = LINKS.map(([a, b]) => { const [x1, y1] = pt(a), [x2, y2] = pt(b), L = Math.hypot(x2 - x1, y2 - y1); return `<line data-a="${a}" data-b="${b}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke-dasharray:${L};stroke-dashoffset:${sec._drawn ? 0 : L}"/>`; }).join('');
         if (cur) hot(cur); };
       // drawn once; CSS fades the three layers, so nothing repaints per frame
