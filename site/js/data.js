@@ -50,7 +50,12 @@ export const PROJECTS = [
     one: 'Made a 30-keyword speech model 4.1x faster on an Arm Cortex-M33, from 492 to 120 ms, inside a 200 ms real-time budget.',
     stats: [['4.1×', 'faster, 492 → 120 ms'], ['54 pts', 'device vs PC confidence gap closed'], ['< 0.5', 'points of accuracy given up']],
     stack: ['TFLite Micro', 'TensorFlow', 'QAT', 'CMSIS-NN', 'nRF5340'], viz: 'wave',
-    sections: [["The problem","A 30-wake-word speech model took 492 ms per run on an Arm Cortex-M33, far over its 200 ms real-time budget, and its int8 version on the chip disagreed badly with the same model on a PC."],["What it does","Listens for 30 wake words on a tiny chip in real time: 120 ms per run, giving up less than half a point of accuracy."],["How it works","Profiled the model layer by layer on the chip to find where the time went, then used quantization-aware training so the model survives int8 rounding, closing a 54-point confidence gap between chip and PC."]] },
+    sections: [
+      ['The problem', "Our Purdue research team needed a tiny battery-powered chip to recognize 30 spoken words. The model took 492 ms to run, and our limit was 200. It also gave different answers on the chip than on a PC."],
+      ['What it does', "It sits idle until it hears a trigger word. Then it wakes up, listens for any of the 30 words we trained, and recognizes them in 120 ms, four times faster than before."],
+      ['How it works', "I timed every layer on the chip to see what was slow, then trained a much smaller model. To make the chip and PC agree, I trained it to expect the rounding that happens on small chips."],
+      ['The hardest part', "Making it faster without making it worse. The smaller model dropped from about 91% accuracy to 86%, and it took round after round of experiments to find what brought it back to 91% at the same speed."],
+    ] },
   { id: 'trader', links: [['GitHub', 'https://github.com/Utkarsh-M13/Sentiment-Analysis-Trader'], ['Live dashboard', 'https://sat.utkarsh-dev.com/']], key: ['FinBERT', 'PyTorch', 'AWS Lambda', 'React'], photo: 'assets/proj_trader.webp', line: "Reads the market news and turns its mood into trading signals.", stat: ["+10.3%", "paper-trading return, Mar to Dec 2026"], parts: [["News", "market headlines"], ["FinBERT", "reads the mood"], ["Signal", "mood becomes a SPY signal"], ["Lambda", "runs serverless", "gate"]], n: 'VII', title: 'Sentiment Trader', kind: 'NLP · Finance', date: 'Dec 2025',
     one: 'Turns FinBERT news sentiment into SPY trading signals, running serverless on AWS Lambda with a React dashboard.',
     stats: [['+10.3%', 'paper-trading return, Mar 3 to Dec 24, 2026 (SPY, price only: +8.7%)'], ['0.94', 'Sharpe ratio (SPY: 0.87)'], ['−9.6%', 'max drawdown (SPY: −11.0%)']],
