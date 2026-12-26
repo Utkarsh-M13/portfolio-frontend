@@ -15,7 +15,7 @@ const LINKS = [['agent', 'datafixer'], ['agent', 'crm'], ['kws', 'har'], ['har',
   ['horse', 'har'], ['horse', 'boilerpark'], ['site', 'trader']];
 const PL = {
   obs2: { name: 'A · Observatory II', blurb: 'The night sky from the hero, with every project as a star; the constellation draws itself in. The agent is featured from the start. Hover or tap any star to feature it instead; click the featured star (or "Open") for the case study. Arrow keys step through them.',
-    html: () => `<section class="o2" id="o2"><canvas class="o2bg" id="o2bg"></canvas><div class="o2head"><div class="wrap"><h2 class="sh">Projects</h2><p class="o2lede">Problems I found, and what I built to fix&nbsp;them.</p></div></div>
+    html: () => `<section class="o2" id="o2"><canvas class="o2bg" id="o2bg"></canvas><div class="o2head"><div class="wrap"><h2 class="sh">Projects</h2><p class="o2lede">Real problems people had, and a few things I was just curious&nbsp;about.</p></div></div>
       <div class="o2world" id="o2w"><svg id="o2svg"></svg>${P.map((p, i) => `<button class="o2s${p.lead ? ' lead' : ''}" data-id="${p.id}" style="--dl:${(i * 0.57) % 4}s"><i></i><span>${esc(p.title)}</span></button>`).join('')}</div>
       <div class="o2card" id="o2c"></div></section>`,
     after: () => {
@@ -25,7 +25,9 @@ const PL = {
       const PM = { datafixer: [20, 27], kws: [78, 26], agent: [50, 33], crm: [18, 40], boilerpark: [82, 39], horse: [52, 45], trader: [20, 54], har: [80, 54], site: [50, 59.5] };
       let cur = null, w = 0, h = 0, POS2 = PD;
       const pt = (id) => [POS2[id][0] / 100 * w, POS2[id][1] / 100 * h];
-      const lay = () => { w = sec.clientWidth; h = sec.clientHeight; POS2 = matchMedia('(max-width: 860px)').matches ? PM : PD; /* matches the card's 860px breakpoint */ stars.forEach((s) => { const [x, y] = pt(s.dataset.id); s.style.left = x + 'px'; s.style.top = y + 'px'; });
+      const lay = () => { w = sec.clientWidth; h = sec.clientHeight; POS2 = matchMedia('(max-width: 860px)').matches ? PM : PD; /* matches the card's 860px breakpoint */
+        // desktop: the card starts right under the subtitle, so heading, subtitle and project read as one column
+        const ld = sec.querySelector('.o2lede'); C.style.setProperty('--ct', Math.round(ld.getBoundingClientRect().bottom - sec.getBoundingClientRect().top + 40) + 'px'); stars.forEach((s) => { const [x, y] = pt(s.dataset.id); s.style.left = x + 'px'; s.style.top = y + 'px'; });
         svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.innerHTML = LINKS.map(([a, b]) => { const [x1, y1] = pt(a), [x2, y2] = pt(b), L = Math.hypot(x2 - x1, y2 - y1); return `<line data-a="${a}" data-b="${b}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke-dasharray:${L};stroke-dashoffset:${sec._drawn ? 0 : L}"/>`; }).join('');
         if (cur) hot(cur); };
       // drawn once; CSS fades the three layers, so nothing repaints per frame
@@ -49,7 +51,7 @@ const PL = {
         st.addEventListener('focus', () => show(st.dataset.id));
         st.addEventListener('click', () => { clearTimeout(st._h); if (cur === st.dataset.id) openCS(cur); else show(st.dataset.id); }); });
       addEventListener('keydown', (e) => { if ($('#cs').classList.contains('on') || !vis) return; const i = P.findIndex((p) => p.id === cur); if (e.key === 'ArrowRight') show(P[(i + 1) % P.length].id); if (e.key === 'ArrowLeft') show(P[(i + P.length - 1) % P.length].id); });
-      addEventListener('resize', () => { lay(); seed(); }); lay(); seed(); draw(0); show(P[0].id);
+      addEventListener('resize', () => { lay(); seed(); }); lay(); seed(); document.fonts?.ready.then(lay); draw(0); show(P[0].id);
     } },
 };
 const EL = {
