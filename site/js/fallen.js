@@ -29,7 +29,7 @@ const qs = new URLSearchParams(location.search);
 const key = Object.hasOwn(STATUES, qs.get('statue') || '') ? qs.get('statue') : (Math.random() < 0.5 ? 'hand' : 'marcus');
 // the About page's "coming soon" link lands here with ?from=next
 if (qs.get('from') === 'next') document.title = 'Not yet · Utkarsh Majithia';
-const S = qs.get('from') === 'next' ? { ...STATUES[key], eyebrow: 'Not yet · Nice try', h1: 'Hey, you weren\u2019t supposed to find this yet.', p: 'This one\u2019s still being carved. Come back soon. Until then, all roads lead back home.', btn: 'Fine, take me home' } : STATUES[key];
+const S = qs.get('from') === 'next' ? { ...STATUES[key], eyebrow: '', h1: 'You weren\u2019t supposed to find this yet.', p: 'This one\u2019s still being carved. Come back soon. Until then, all roads lead back home.', btn: 'Fine, take me home' } : STATUES[key];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s) => document.querySelector(s);
 
