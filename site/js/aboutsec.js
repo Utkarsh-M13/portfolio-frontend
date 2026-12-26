@@ -37,7 +37,7 @@ function portrait(cv) {
   }
   function frame(now) { if (!t0) t0 = now; const t = (now - t0) / 1000; mat.uniforms.uT.value = reduced ? 9 : t; mat.uniforms.uTime.value = reduced ? 0 : t; mat.uniforms.uMouse.value.set(mouse[0], mouse[1]); renderer.render(scene, cam); if (!reduced && onScreen) requestAnimationFrame(frame); else running = false; }
   img.decode().then(() => { build(); new IntersectionObserver((es) => { onScreen = es[0].isIntersecting; if (onScreen && !running) { started = true; running = true; requestAnimationFrame(frame); } }, { threshold: 0 }).observe(cv); });
-  addEventListener('resize', () => img.complete && build());
+  let lastW = innerWidth; addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; img.complete && build(); });   // phones fire resize when the toolbar hides: ignore height-only changes
   cv.parentElement.addEventListener('pointermove', (e) => { const r = cv.getBoundingClientRect(); mouse = [e.clientX - r.left, e.clientY - r.top]; });
   cv.parentElement.addEventListener('pointerleave', () => { mouse = [-9999, -9999]; });
   window.__aboutStep = (s) => { t0 = performance.now() - s * 1000; };
@@ -111,8 +111,8 @@ async function roadMap(cv) {
   window.__mapStep = (s) => { t0 = performance.now() - s * 1000; requestAnimationFrame(frame); };
   window.__mapPan = (d) => { off += d; requestAnimationFrame(frame); };
 }
-// phones skip the map entirely (hidden in CSS too): it's heavy there and not needed (Utkarsh, 12/26)
-if (v !== 'a' && !matchMedia('(max-width: 700px)').matches) roadMap($('#road'));
+// phones skip the map entirely (hidden in CSS too). On desktop its 152 KB land file loads only when the map is ~1,000 px away
+if (v !== 'a' && !matchMedia('(max-width: 700px)').matches) { const road = $('#road'); const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { io.disconnect(); roadMap(road); } }, { rootMargin: '1000px 0px' }); io.observe(road); }
 
 
 

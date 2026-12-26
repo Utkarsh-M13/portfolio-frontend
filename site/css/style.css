@@ -50,6 +50,9 @@ a { color: inherit; }
 .poster { object-fit: cover; object-position: 50% 42%; opacity: 0; }
 .no-webgl .poster { opacity: 1; }
 .no-webgl #gl { display: none; }
+/* no WebGL: the poster holds for one screen, then Projects (opaque here) rises over it */
+.no-webgl .hero { height: 200vh; height: 200svh; }
+.no-webgl #P { background: #101010; }
 
 .cue {
   position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%);

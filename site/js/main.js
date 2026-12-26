@@ -566,6 +566,8 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
     }
 
     addEventListener('resize', resize);
+    // reduced motion renders one still frame; re-render on scroll so the hero still fades out as Projects rise over it
+    if (reduced) addEventListener('scroll', () => { needsStatic = true; }, { passive: true });
     resize();
     st.t0 = performance.now();
     requestAnimationFrame(loop);
