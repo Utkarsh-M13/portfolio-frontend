@@ -65,10 +65,15 @@ export const PROJECTS = [
       ['How it works', "I fine-tuned FinBERT, a language model for financial text, on about a decade of news articles, then backtested it and tested it on data it had never seen, to make sure it wasn't overfitting. New articles come in about every 30 minutes, the model scores them, and the scores set the trade."],
       ['The hardest part', "For a while, my model kept getting worse and I didn't know why. I had to learn how its layers work, then unfreeze a few and retrain them. That's when machine learning started to make sense to me."],
     ] },
-  { id: 'har', key: ['PyTorch', 'scikit-learn', 'LightGBM'], line: "Tells what someone is doing from motion sensors alone, on a Raspberry Pi.", stat: ["93.5%", "on people it never saw"], parts: [["Sensors", "raw motion streams"], ["Model", "tested on unseen people"], ["Pi", "3.6x faster in int8", "gate"]], n: 'VIII', title: 'Motion Recognition Model', kind: 'ML pipeline', date: 'Sep 2026',
+  { id: 'har', key: ['PyTorch', 'scikit-learn', 'LightGBM'], line: "Tells what someone is doing from motion sensors alone, on a Raspberry Pi.", stat: ["93.5%", "on people it never saw"], parts: [["Sensors", "raw motion streams"], ["Model", "tested on unseen people"], ["Pi", "3.6x faster in int8", "gate"]], n: 'VIII', title: 'Motion Recognition Model', kind: 'ML pipeline', date: 'Aug 2026',
     one: 'Recognizes activities from raw motion sensor streams with 93.5% accuracy on people it never saw, then runs 3.6x faster on a Raspberry Pi with int8.',
     stats: [['93.5%', 'leave-one-subject-out'], ['3.6×', 'faster with int8']],
-    stack: ['Python', 'PyTorch', 'scikit-learn', 'LightGBM', 'Raspberry Pi'], viz: 'sensor', sections: [["The problem","Recognizing activities from motion sensors only matters if it works on people the model has never seen, on a device as small as a Raspberry Pi."],["What it does","Reads raw motion-sensor streams and names the activity, with 93.5% accuracy on people it never saw."],["How it works","Every score is leave-one-subject-out, so each test person is left out of training. Models were built with PyTorch, scikit-learn and LightGBM, and the final one runs 3.6x faster on the Pi in int8."]] },
+    stack: ['Python', 'PyTorch', 'scikit-learn', 'LightGBM', 'Raspberry Pi'], viz: 'sensor', sections: [
+      ['Why I built it', "I was interviewing with a research lab that runs AI on tiny chips, so I taught myself how neural networks work, and how to shrink them to fit small devices."],
+      ['What it does', "It tells what someone is doing from motion sensors alone: walking, going up or down stairs, sitting, standing or lying down. It's right 93.5% of the time on people it has never seen."],
+      ['How it works', "I trained two models on a public dataset of 30 people. One is a neural network that learns from the raw sensor data. The other, LightGBM, is a tree model that uses features I designed by hand. Then I shrank the neural network to run 3.6 times faster on a Raspberry Pi."],
+      ['The hardest part', "Telling sitting from standing. Neither one moves, so there's almost nothing to go on. The neural network won overall, but the tree model was better at this."],
+    ] },
   { id: 'site', n: 'IX', title: 'Portfolio Website', kind: 'This site', date: 'Dec 2026', viz: 'hands', stack: ['three.js', 'JavaScript', 'Canvas 2D'],
     line: "It shows what I can build.",
     sections: [

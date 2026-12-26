@@ -40,7 +40,7 @@ const KINDS = {
     const tx0 = w * .66, tx1 = w * .95, ty = h * .4, n = 36, span = 2.4; // the data points coming in from the right are what the back plays next
     for (let i = n; i >= 0; i--) { const f = i / n, v = pose(t + f * span)[0] / (k * Math.PI / 180), x = tx0 + (tx1 - tx0) * f, y = ty - v * h * .045;
       ctx.fillStyle = rgba(GOLD, i ? .75 * (1 - f * .7) : 1); ctx.beginPath(); ctx.arc(x, y, i ? 1.6 : 3.4, 0, 6.283); ctx.fill(); }
-    ctx.font = `${Math.max(10, Math.min(13, w / 50))}px "Geist Mono", ui-monospace, monospace`; ctx.fillStyle = rgba(INK, .5); ctx.textAlign = 'right'; ctx.fillText("real horse's movement", tx1, h * .16); ctx.textAlign = 'left';
+    ctx.font = `${Math.max(10, Math.min(13, w / 50))}px "Geist Mono", ui-monospace, monospace`; ctx.fillStyle = rgba(INK, .5); ctx.textAlign = 'right'; ctx.fillText('movement data', tx1, h * .16); ctx.textAlign = 'left';
   },
   term(ctx, w, h, t) { // illustrative, not a real interview
     const L = [['agent', "What's the event, and when is it?"], ['you', 'Spring showcase, a Tuesday in late April, 6 to 9 PM'],
