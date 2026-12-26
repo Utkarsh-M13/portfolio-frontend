@@ -55,7 +55,7 @@ export const PROJECTS = [
   { id: 'site', n: 'IX', title: 'Portfolio Website', kind: 'This site', date: 'Dec 2026', viz: 'hands', stack: ['three.js', 'JavaScript', 'Canvas 2D'],
     line: "It shows what I can build.",
     sections: [
-      ['Why I built it', "I made my first portfolio in summer 2024. I still like parts of it, but it had become dated, and I had years of ideas I'd never used. Client projects rarely need glitz, glamour and wonder, so I built a place for them."],
+      ['Why I built it', "I made my first portfolio in summer 2025. I still like parts of it, but it had become dated, and I had a lot of ideas I'd never used. Client projects rarely need glitz, glamour and wonder, so I built a place for them."],
       ['What it does', "It shows what I can build. I wanted people to be awed from the moment they open it to the moment they read the final line."],
       ['How it works', "It opens on Michelangelo's Creation of Adam. As you scroll, their fingers meet, a spark goes off, and the painting bursts into thousands of dots. Adam stays human, but God becomes a robot, my depiction of AI. The marble behind them changes with the time of day."],
       ['The hardest part', "The opening. The robot started as a 3D model and took about 13 tries, and turning both figures into dots without losing their shape was just as hard. I hope you enjoy it."],
