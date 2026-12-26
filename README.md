@@ -8,4 +8,6 @@ My portfolio. Plain HTML, CSS and JavaScript with three.js for the hero; no fram
 
 Run it locally: `npm run dev` (the Music tile needs `vercel dev` to reach the API).
 
+The Day/Night switch (`site/js/eclipse.js`) is a lightweight rewrite of the design of [Eclipse](https://github.com/apoorvdarshan/eclipse-toggle) by Apoorv Darshan (MIT). three.js is MIT (`site/lib/three.LICENSE.txt`).
+
 The hero uses Michelangelo's *The Creation of Adam* (c. 1512, public domain). The 404 statues are photos by Daderot (CC0, Wikimedia Commons).

@@ -507,6 +507,7 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
       v3.copy(shared.uSpark.value).project(camera);
       const sxp = (v3.x * 0.5 + 0.5), syp = (v3.y * 0.5 + 0.5);
       wallMat.uniforms.uSparkPx.value.set(sxp * W, syp * H);
+      st.sparkX = sxp * W; st.sparkY = (1 - syp) * H;
       const rip = fin.uniforms.uRip.value;
       rip.set(sxp, syp, tau * 0.8, reduced ? 0 : 0.018 * Math.exp(-tau * 1.25) * st.sustain);
       fin.uniforms.uFlash.value = reduced ? 0 : 0.32 * Math.exp(-tau * 13) * st.sustain;
@@ -535,6 +536,8 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
         sparkMat.uniforms.uI.value *= f; shared.uSparkI.value *= f; shared.uSweepI.value *= f;
         // the name leaves with the page: it scrolls up exactly as the projects rise
         credit.style.opacity = ex > 0 ? String(Math.max(0, 1 - ex * 4)) : '';   // the name now scrolls up natively (index.html .lift)
+        // the spark leaves the hero: it flies up to the top bar and becomes the day/night switch (js/eclipse.js)
+        if (ex > 0.08 && !st.flown && st.ps > 0.98) { st.flown = true; dispatchEvent(new CustomEvent('spark:fly', { detail: { x: st.sparkX, y: st.sparkY } })); }
         st.exit = ex; }
       intro.classList.toggle('hint', ps > 0.93 || reduced);
       cue.classList.toggle('out', ps > 0.02 || reduced);

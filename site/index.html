@@ -567,6 +567,49 @@ html.past #astro{opacity:1;pointer-events:auto;transform:none}
 .liftpin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
 .hero:has(.loader:not(.done)) .lift{visibility:hidden}
 @media (max-width:700px){#about .roadsec{display:none}}
+
+/* ---- Day / Night switch (js/eclipse.js; design after Eclipse by Apoorv Darshan, MIT) ---- */
+#ecl{--p:0;--k:0;position:fixed;z-index:41;top:26px;right:22px;width:64px;height:28px;padding:0;margin:0;border:0;background:none;cursor:pointer;opacity:0;transform:scale(.4);transform-origin:center;pointer-events:none;transition:opacity .45s,transform .7s cubic-bezier(.2,1.5,.4,1);-webkit-tap-highlight-color:transparent}
+html.ecl-on.ecl-here #ecl{opacity:1;transform:none;pointer-events:auto}html.ecl-here .skip{opacity:0;pointer-events:none}
+#ecl:focus-visible{outline:none}#ecl:focus-visible .ecl-track{outline:2px solid var(--gold);outline-offset:3px}
+.ecl-track{position:absolute;inset:0;border-radius:14px;background:linear-gradient(180deg,rgba(255,250,242,calc(.06 + var(--k) * .3)),rgba(255,250,242,calc(.02 + var(--k) * .16)));box-shadow:inset 0 0 0 1px rgba(255,240,215,calc(.3 - var(--k) * .06)),inset 0 -3px 7px rgba(0,0,0,calc(.34 - var(--k) * .26)),0 2px 12px rgba(0,0,0,calc(.42 - var(--k) * .32));-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
+.ecl-ico{position:absolute;top:7px;width:14px;height:14px;fill:none;stroke-width:1.5;stroke-linecap:round}
+.ecl-sun{left:8px;stroke:rgba(244,239,230,.5);opacity:calc(1 - var(--k))}
+.ecl-moon{right:8px;stroke:rgba(43,36,27,.5);opacity:var(--k)}
+.ecl-knob{position:absolute;top:3px;left:calc(3px + (1 - var(--k)) * 24px);width:34px;height:22px;border-radius:11px;background:radial-gradient(130% 150% at 30% 18%,rgba(255,255,255,calc(.16 + var(--k) * .55)),rgba(255,255,255,calc(.02 + var(--k) * .12)) 62%),rgb(calc(24 + var(--k) * 214) calc(22 + var(--k) * 208) calc(20 + var(--k) * 196));box-shadow:inset 0 0 0 1px rgba(255,248,236,calc(.42 + var(--k) * .3)),inset 0 -2px 4px rgba(0,0,0,calc(.4 - var(--k) * .3)),0 2px 7px rgba(0,0,0,calc(.4 - var(--k) * .26))}
+.ecl-knob svg{position:absolute;left:50%;top:50%;width:21px;height:21px;transform:translate(-50%,-50%);overflow:visible}
+.ecl-halo{fill:url(#eclGlow);opacity:0}
+.ecl-cor{fill:none;stroke:#ffeccb;stroke-width:.85;opacity:0}
+.ecl-dia{fill:#fffaf0;opacity:0}
+.ecl-rays{fill:none;stroke:#2b241b;stroke-width:1.35;stroke-linecap:round;opacity:0}
+#ecl.ecl-born .ecl-track{animation:eclborn 1.3s ease-out}
+@keyframes eclborn{0%{box-shadow:0 0 0 0 rgba(255,224,170,.9),inset 0 0 0 1px rgba(255,240,215,.9)}40%{box-shadow:0 0 26px 8px rgba(255,214,150,.5),inset 0 0 0 1px rgba(255,240,215,.7)}}
+.ecl-spark{position:fixed;left:0;top:0;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;z-index:46;pointer-events:none;background:radial-gradient(circle,#fff 0,#ffe9bf 28%,rgba(255,206,130,.4) 52%,transparent 72%);box-shadow:0 0 22px 7px rgba(255,214,150,.42)}
+@media (max-width:700px){#ecl{top:21px;right:10px;transform-origin:right center}html.ecl-on.ecl-here #ecl{transform:scale(.8)}.topnav{left:10px;transform:translate(0,-14px)}.topnav.on{transform:none}.topnav a{padding:9px 10px}.topnav a::after{left:10px;right:10px}}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html.vt-dusk::view-transition-old(root){z-index:2}
+html.vt-dawn::view-transition-new(root),html.vt-dusk::view-transition-old(root){-webkit-mask-image:radial-gradient(circle closest-side,#000 70%,transparent 100%);mask-image:radial-gradient(circle closest-side,#000 70%,transparent 100%);-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+
+/* ---- Day mode (html.day): ivory marble, ink text, the same gold a shade deeper; the hero stays as it is ---- */
+html.day{--ink:#1f1a14;--ink2:rgba(31,26,20,.74);--ink3:rgba(31,26,20,.5);--line:rgba(31,26,20,.13);--night:#efe8da;--gold:#94702e;color-scheme:light}
+html.day body{background:#efe8da;color:var(--ink)}
+html.day .hero{--ink:#f4efe6;--ink2:rgba(244,239,230,.68);--ink3:rgba(244,239,230,.42);--line:rgba(255,255,255,.1);--gold:#d8b46a;color:var(--ink)}
+html.day #P{background:#efe8da}
+html.day #P .o2::before{background:linear-gradient(rgba(239,232,218,0),#efe8da 88%)}
+html.day #E,html.day #about,html.day #final{background:#efe8da!important}
+html.day #P canvas,html.day #road,html.day .float canvas,html.day .cs canvas{filter:invert(1) hue-rotate(180deg) saturate(1.25)}
+html.day .topnav{background:rgba(248,243,233,.72);border-color:rgba(148,112,46,.28)}
+html.day .topnav a:hover{background:rgba(31,26,20,.05)}
+html.day .cs .panel{background:#f6f1e7;border-left-color:rgba(148,112,46,.3)}
+html.day .cs .top{background:rgba(246,241,231,.9)}
+html.day .cs .scrim{background:rgba(40,32,22,.35)}
+html.day .cs .cshero{background:#e9e1d1}
+html.day #about .figwrap{background:#0d0c0b;border-radius:18px;overflow:hidden}
+html.day .ecl-track{-webkit-backdrop-filter:blur(10px) saturate(1.1);backdrop-filter:blur(10px) saturate(1.1)}
+#final .cfoot a{color:inherit;text-decoration:none;border-bottom:1px solid var(--line);transition:color .3s,border-color .3s}#final .cfoot a:hover{color:var(--gold);border-color:var(--gold)}
+html.day .ecl-track{background:linear-gradient(180deg,rgba(31,26,20,.05),rgba(31,26,20,.1));box-shadow:inset 0 0 0 1px rgba(31,26,20,.2),inset 0 1px 3px rgba(31,26,20,.12),0 1px 8px rgba(31,26,20,.08)}
+html.day .ecl-knob{box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 0 0 1px rgba(31,26,20,.14),0 2px 6px rgba(31,26,20,.18)}
+html.day .maplegend{background:rgba(248,243,233,.92);border-color:rgba(148,112,46,.3)}
 </style>
 </head>
 <body>
@@ -662,7 +705,7 @@ html.past #astro{opacity:1;pointer-events:auto;transform:none}
         <button class="it" type="button" data-copy="utkarsh.majithia13@gmail.com"><b>Email</b><span>utkarsh.majithia13@gmail.com</span><i>⧉</i></button>
         <a class="it" href="resume.html"><b>Résumé</b><span>View it here, or grab the PDF</span><i>→</i></a>
       </div>
-      <div class="cfoot"><span>Utkarsh Majithia · 2026</span><span>West Lafayette, Indiana</span></div>
+      <div class="cfoot"><span>© 2026 Utkarsh Majithia · <a href="https://github.com/Utkarsh-M13/portfolio-frontend/blob/main/LICENSE" target="_blank" rel="noopener">Code MIT</a> · Day switch after <a href="https://eclipse.apoorvdarshan.com/" target="_blank" rel="noopener">Eclipse by Apoorv Darshan</a></span><span>West Lafayette, Indiana</span></div>
     </div></section>
 <div class="ctoast" id="ctoast" role="status" aria-live="polite"></div>
   </div>
@@ -679,6 +722,7 @@ document.querySelectorAll('#final [data-copy]').forEach((b) => b.addEventListene
   (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => (t.textContent = 'Email copied'), () => { location.href = 'mailto:' + v; t.textContent = 'Opening your mail app'; });
   t.classList.add('on'); clearTimeout(b._t); b._t = setTimeout(() => t.classList.remove('on'), 1600); }));
 </script>
+<script type="module" src="js/eclipse.js"></script>
 <script src="js/spark.js" defer></script>
 
 <button id="astro" type="button" aria-label="Sections"><svg viewBox="0 0 100 100" id="asvg" aria-hidden="true"></svg></button>
