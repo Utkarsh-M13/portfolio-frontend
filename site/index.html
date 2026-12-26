@@ -616,6 +616,8 @@ html.day .maplegend{background:rgba(248,243,233,.92);border-color:rgba(148,112,4
 #final .it:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:4px}
 .topnav:not(.on){visibility:hidden;transition:opacity .5s var(--ease),transform .6s var(--ease),visibility 0s .6s}
 #about .mini .np a,#about .mini .np i{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+/* case study open: page behind stays put, astrolabe steps aside (12/26 review) */
+html{scrollbar-gutter:stable}html.cs-open{overflow:hidden}html.cs-open #astro{opacity:0!important;pointer-events:none!important}
 </style>
 </head>
 <body>

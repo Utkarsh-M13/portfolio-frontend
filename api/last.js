@@ -1,9 +1,16 @@
 // GET /api/last -> the last track played on Spotify (used by the Music tile).
 // Needs CLIENT_ID, CLIENT_SECRET and REFRESH_TOKEN in Vercel's environment variables.
+// Errors say only "unavailable" (no Spotify details) and are cached for 5 minutes, so a Spotify outage
+// doesn't turn every page view into two upstream calls. Only the song, artists and link are returned.
+function fail(res, status = 502) {
+  res.setHeader('Cache-Control', 's-maxage=300');
+  res.status(status).json({ error: 'unavailable' });
+}
+
 module.exports = async function (req, res) {
   const { CLIENT_ID, CLIENT_SECRET, REFRESH_TOKEN } = process.env;
   if (!CLIENT_ID || !CLIENT_SECRET || !REFRESH_TOKEN) {
-    res.status(500).json({ error: 'missing_env' });
+    fail(res, 503);
     return;
   }
 
@@ -15,13 +22,13 @@ module.exports = async function (req, res) {
       body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: REFRESH_TOKEN }),
     });
     const token = await tokenRes.json();
-    if (!tokenRes.ok) { res.status(tokenRes.status).json({ error: 'spotify_failed', detail: token }); return; }
+    if (!tokenRes.ok) { fail(res); return; }
 
     const r = await fetch('https://api.spotify.com/v1/me/player/recently-played?limit=1', {
       headers: { Authorization: `Bearer ${token.access_token}` },
     });
     const data = await r.json();
-    if (!r.ok) { res.status(r.status).json({ error: 'spotify_failed', detail: data }); return; }
+    if (!r.ok) { fail(res); return; }
 
     const item = data?.items?.[0];
     const t = item?.track;
@@ -29,16 +36,13 @@ module.exports = async function (req, res) {
     res.json(
       t
         ? {
-            played_at: item.played_at,
             name: t.name,
             artists: t.artists.map((a) => a.name).join(', '),
             url: t.external_urls.spotify,
-            cover: t.album.images?.[0]?.url,
-            id: t.id,
           }
         : null
     );
   } catch (err) {
-    res.status(500).json({ error: 'spotify_failed', detail: err?.message || String(err) });
+    fail(res);
   }
 };

@@ -46,8 +46,10 @@ const PL = {
         clearTimeout(C._t); C._t = setTimeout(() => { C.innerHTML = `<div class="rn">${p.n}</div><div class="k">${esc(p.kind)} · ${esc(p.date)}</div><h3>${esc(p.title)}</h3><p>${esc(p.line)}</p><div class="st"><b>${esc(p.stat[0])}</b><span>${esc(p.stat[1])}</span></div><button class="go" type="button">Open the case study →</button>`;
           C.querySelector('.go').addEventListener('click', () => openCS(id)); C.classList.add('on'); }, C._shown ? 110 : 0); C._shown = true; };
       const hover = matchMedia('(hover:hover)').matches;
-      stars.forEach((st) => { if (hover) st.addEventListener('pointerenter', () => show(st.dataset.id)); st.addEventListener('focus', () => show(st.dataset.id));
-        st.addEventListener('click', () => { if (cur === st.dataset.id && (hover || st._t)) openCS(cur); else show(st.dataset.id); st._t = 1; }); });
+      // hover intent: switch only once the pointer rests on a star (~140 ms), so moving across the sky to the card's button doesn't swap the card
+      stars.forEach((st) => { if (hover) { st.addEventListener('pointerenter', () => { clearTimeout(st._h); st._h = setTimeout(() => show(st.dataset.id), 140); }); st.addEventListener('pointerleave', () => clearTimeout(st._h)); }
+        st.addEventListener('focus', () => show(st.dataset.id));
+        st.addEventListener('click', () => { clearTimeout(st._h); if (cur === st.dataset.id) openCS(cur); else show(st.dataset.id); }); });
       addEventListener('keydown', (e) => { if ($('#cs').classList.contains('on') || !vis) return; const i = P.findIndex((p) => p.id === cur); if (e.key === 'ArrowRight') show(P[(i + 1) % P.length].id); if (e.key === 'ArrowLeft') show(P[(i + P.length - 1) % P.length].id); });
       addEventListener('resize', () => { lay(); seed(); }); lay(); seed(); draw(0); show(P[0].id);
     } },
@@ -164,21 +166,22 @@ const EL = {
       addEventListener('scroll', () => { if (!tick) tick = requestAnimationFrame(upd); }, { passive: true }); addEventListener('resize', upd); upd(); } },
 };
 // ---------- case study
-const PHOTO = new URLSearchParams(location.search).get('photos'); // preview only: ?photos=plain|toned
+const PHOTO = ['plain', 'toned'].find((v) => v === new URLSearchParams(location.search).get('photos')); // preview only: ?photos=plain|toned (allow-listed)
 const cs = $('#cs'), panel = $('.panel', cs); let last = null;
 function openCS(id) {
   const p = byId[id]; if (!p) return; const i = P.indexOf(p), prev = P[(i + P.length - 1) % P.length], next = P[(i + 1) % P.length];
   panel.innerHTML = `<div class="top"><span class="eyebrow">${p.n} · Case study</span><button class="x" type="button">Close</button></div><div class="cshero">${PHOTO && p.photo ? `<img class="csphoto ${PHOTO}" src="${p.photo}" alt="">` : viz(p.viz)}</div><div class="in"><div class="eyebrow cs-tech" style="color:var(--ink3)">${(p.key || p.stack.slice(0, 4)).map(esc).join(' · ')}</div><h3 id="csT">${esc(p.title)}</h3><p class="one">${esc(p.one)}</p>${statsHTML(p)}<div class="tags" style="margin-bottom:22px">${p.stack.map((s) => `<span class="pill">${esc(s)}</span>`).join('')}</div>${p.sections.map(([h, t]) => `<div class="sec"><h5>${esc(h)}</h5><p>${esc(t)}</p></div>`).join('')}<div class="sec"><h5>Built with</h5><p class="bw">${p.stack.map(esc).join(' · ')}</p></div><div class="nav"><button data-go="${prev.id}">← ${esc(prev.title)}</button><button data-go="${next.id}">${esc(next.title)} →</button></div></div>`;
   panel.querySelectorAll('canvas[data-viz]').forEach((c) => mountViz(c, c.dataset.viz));
   panel.querySelector('.x').addEventListener('click', closeCS); panel.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => openCS(b.dataset.go)));
-  last = last || document.activeElement; cs.classList.add('on'); cs.setAttribute('aria-hidden', 'false'); panel.scrollTop = 0; panel.querySelector('.x').focus();
+  last = last || document.activeElement; cs.classList.add('on'); cs.inert = false; document.documentElement.classList.add('cs-open'); cs.setAttribute('aria-hidden', 'false'); panel.scrollTop = 0; panel.querySelector('.x').focus();
   history.replaceState(null, '', '#' + id);
 }
-function closeCS() { cs.classList.remove('on'); cs.setAttribute('aria-hidden', 'true'); last?.focus?.(); last = null; history.replaceState(null, '', location.pathname + location.search); }
+cs.inert = true;
+function closeCS() { cs.classList.remove('on'); cs.inert = true; document.documentElement.classList.remove('cs-open'); cs.setAttribute('aria-hidden', 'true'); last?.focus?.(); last = null; history.replaceState(null, '', location.pathname + location.search); }
 $('.scrim', cs).addEventListener('click', closeCS); addEventListener('keydown', (e) => { if (e.key === 'Escape' && cs.classList.contains('on')) closeCS(); });
 // ---------- render the chosen layouts: projects (Observatory II), then experience (Codex)
 // Experience = Timeline (picked 12/25). ?exp=<layout> still previews the others.
-const EXP0 = EL[new URLSearchParams(location.search).get('exp')] ? new URLSearchParams(location.search).get('exp') : 'timeline';
+const EXPQ = new URLSearchParams(location.search).get('exp'); const EXP0 = EXPQ && Object.hasOwn(EL, EXPQ) ? EXPQ : 'timeline';
 for (const [id, L] of [['#P', PL.obs2], ['#E', EL[EXP0]]]) { const root = $(id); root.innerHTML = L.html(); mountAll(root); L.after?.(); }
 if (byId[location.hash.slice(1)]) openCS(location.hash.slice(1));
 

@@ -26,7 +26,7 @@ const STATUES = {
 
 const qs = new URLSearchParams(location.search);
 // a random statue on each visit; ?statue=hand|marcus pins one
-const key = STATUES[qs.get('statue')] ? qs.get('statue') : (Math.random() < 0.5 ? 'hand' : 'marcus');
+const key = Object.hasOwn(STATUES, qs.get('statue') || '') ? qs.get('statue') : (Math.random() < 0.5 ? 'hand' : 'marcus');
 // easter egg: "Something you haven't seen yet" on the About page lands here with ?from=next
 const S = qs.get('from') === 'next' ? { ...STATUES[key], eyebrow: '404 · Not yet', h1: 'You wandered a bit far from home.', p: 'Some things aren\u2019t ready to be seen yet. Good thing all roads lead back home.', btn: 'Take the road home' } : STATUES[key];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -40,7 +40,7 @@ document.querySelectorAll('[data-statue]').forEach((a) => a.classList.toggle('on
 const cv = $('#fallen'), road = $('#road');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: true, powerPreference: 'high-performance' }); }
-catch (e) { document.body.classList.add('no-gl'); }
+catch (e) { document.body.classList.add('no-gl', 'in'); }
 
 const img = new Image(); img.src = S.src;
 const meta = fetch(S.src.replace('.png', '.json')).then((r) => r.json()).catch(() => ({}));
@@ -180,7 +180,7 @@ function frame(now) {
 }
 window.__fallenStep = (t) => { t0 = performance.now() - t * 1000; };
 
-if (renderer) img.decode().then(build).then(() => { raf = requestAnimationFrame(frame); }).catch((e) => { console.error(e); document.body.classList.add('no-gl'); });
+if (renderer) img.decode().then(build).then(() => { raf = requestAnimationFrame(frame); }).catch((e) => { console.error(e); document.body.classList.add('no-gl', 'in'); });
 addEventListener('resize', () => { if (renderer && img.complete) build(); });
 addEventListener('pointermove', (e) => { mouse = [e.clientX, e.clientY]; }, { passive: true });
 document.addEventListener('mouseleave', () => { mouse = [-9999, -9999]; });
