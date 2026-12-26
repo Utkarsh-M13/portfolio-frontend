@@ -705,7 +705,7 @@ html.day .maplegend{background:rgba(248,243,233,.92);border-color:rgba(148,112,4
         <button class="it" type="button" data-copy="utkarsh.majithia13@gmail.com"><b>Email</b><span>utkarsh.majithia13@gmail.com</span><i>⧉</i></button>
         <a class="it" href="resume.html"><b>Résumé</b><span>View it here, or grab the PDF</span><i>→</i></a>
       </div>
-      <div class="cfoot"><span>© 2026 Utkarsh Majithia · <a href="https://github.com/Utkarsh-M13/portfolio-frontend/blob/main/LICENSE" target="_blank" rel="noopener">Code MIT</a> · Day switch after <a href="https://eclipse.apoorvdarshan.com/" target="_blank" rel="noopener">Eclipse by Apoorv Darshan</a></span><span>West Lafayette, Indiana</span></div>
+      <div class="cfoot"><span>© 2026 Utkarsh Majithia · <a href="https://github.com/Utkarsh-M13/portfolio-frontend/blob/main/LICENSE" target="_blank" rel="noopener">Code MIT</a></span><span>West Lafayette, Indiana</span></div>
     </div></section>
 <div class="ctoast" id="ctoast" role="status" aria-live="polite"></div>
   </div>
@@ -722,7 +722,7 @@ document.querySelectorAll('#final [data-copy]').forEach((b) => b.addEventListene
   (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => (t.textContent = 'Email copied'), () => { location.href = 'mailto:' + v; t.textContent = 'Opening your mail app'; });
   t.classList.add('on'); clearTimeout(b._t); b._t = setTimeout(() => t.classList.remove('on'), 1600); }));
 </script>
-<script type="module" src="js/eclipse.js"></script>
+<!-- Day/Night switch + Day mode: off for now (Utkarsh, 12/26). The code stays in js/eclipse.js and the html.day / #ecl CSS; re-enable by restoring: <script type="module" src="js/eclipse.js"></script> -->
 <script src="js/spark.js" defer></script>
 
 <button id="astro" type="button" aria-label="Sections"><svg viewBox="0 0 100 100" id="asvg" aria-hidden="true"></svg></button>
