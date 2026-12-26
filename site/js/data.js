@@ -31,9 +31,21 @@ export const PROJECTS = [
     ] },
   { id: 'crm', key: ['Next.js', 'Flask', 'MongoDB'], line: "A CRM for a realtor: MLS listings, client messages and forms in one place.", stat: ["Lead", "of the client team"], parts: [["Client", "a realtor's wish list"], ["Sprints", "turned into a plan"], ["Team", "I led it"], ["CRM", "replaced the manual work", "gate"]], n: 'IV', title: 'Realtor CRM', kind: 'Client project · Stack', date: '2026',
     one: "Led a client team that turned a realtor's requirements into sprints and shipped a production CRM that replaced manual work.",
-    stats: [['Lead', 'project lead']], stack: ['Next.js', 'Flask', 'MongoDB'], viz: 'cards', sections: [["The problem", "A realtor was running clients, listings and paperwork by hand, across separate sites and message threads."], ["What it does", "A production CRM built to the realtor’s own wish list. It pulls in every home for sale in the area from the Multiple Listing Service (MLS), keeps every message between the realtor and each client in one place, and fills in the forms."], ["How it works", "I led the client team: we turned the realtor’s requirements into sprints and shipped it on Next.js, Flask and MongoDB, with MLS listings and client conversations tied to each deal."]] },
+    stats: [['Lead', 'project lead']], stack: ['Next.js', 'Flask', 'MongoDB'], viz: 'cards', sections: [
+      ['The problem', "A realtor was starting his own company and doing everything through separate tools: paperwork, vetting, signatures, listings, showings and meetings. He wanted buyers and sellers to be able to reach him in one place."],
+      ['What it does', "It's one platform for all of it. Clients can see homes, message him, book meetings and sign documents. He gets his own side, where every lead and client is kept."],
+      ['How it works', "I led the Stack team that built it. We turned his wish list into sprints and built it with Next.js, Flask and MongoDB. It pulls in local homes from the MLS, the listing database realtors use, and ties each conversation to its deal."],
+      ['The hardest part', "Leading the team. I had to keep everyone talking to the client and delivering on time, and when something was left over, I built it myself."],
+    ] },
   // placeholders: text comes from Utkarsh; nothing here beyond the name and what he has said
-  { id: 'horse', n: 'V', draft: true, title: 'Hippotherapy Horse', kind: 'EPICS team project', date: 'Freshman year', viz: 'horse', stack: [] },
+  { id: 'horse', n: 'V', title: 'Hippotherapy Horse', kind: 'EPICS team project', date: 'Freshman year', viz: 'horse', stack: [],
+    line: "A mechanical horse for children who can't safely ride a real one.", stat: ['~2%', "from a real horse's movement"],
+    stats: [['~2%', "from a real horse's movement"]], sections: [
+      ['The problem', "Some children have conditions that weaken the muscles in their back. Riding a horse helps, because its movement works those muscles without straining them. But a real horse can be scary, and a fall could seriously hurt them."],
+      ['What it does', "It's a mechanical horse that gives them the same movement, without the risk of a real one."],
+      ['How it works', "Our EPICS team built the horse, and I wrote the code that moves it. It takes data points from a real horse's movement and turns them into commands for the linear actuators under its back."],
+      ['The hardest part', "Getting it close enough. The old code was way off, and mine got within about 2% of a real horse's movement. The first time I watched it match one, from code I wrote, I thought, \u201cwow, I built that.\u201d"],
+    ] },
   { id: 'kws', key: ['TFLite Micro', 'TensorFlow', 'CMSIS-NN'], line: "A speech model squeezed onto a tiny chip, four times faster.", stat: ["492 \u2192 120 ms", "on the chip"], parts: [["Model", "30 wake words"], ["Profiler", "where the time goes, layer by layer"], ["Training", "taught to survive int8 rounding"], ["Chip", "Arm Cortex-M33, 120 ms", "gate"]], n: 'VI', title: 'Voice Recognition Model', full: 'WakeWord Voice Recognition Model', kind: 'Research · Snowball Lab', date: 'Fall 2026',
     one: 'Made a 30-keyword speech model 4.1x faster on an Arm Cortex-M33, from 492 to 120 ms, inside a 200 ms real-time budget.',
     stats: [['4.1×', 'faster, 492 → 120 ms'], ['54 pts', 'device vs PC confidence gap closed'], ['< 0.5', 'points of accuracy given up']],

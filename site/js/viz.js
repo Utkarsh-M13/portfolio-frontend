@@ -15,16 +15,32 @@ const KINDS = {
       const L = seg(x, y, -.1, .62, .5 - gap, .5, .035), R = seg(x, y, 1.1, .38, .5 + gap, .5, .035), s = spark * Math.max(0, 1 - Math.hypot(x - .5, (y - .5) * h / w) / .07);
       if (s > .05) return [s, GOLD]; if (L > 0) return [.5 + Math.min(.5, L * 20), INK]; if (R > 0) return [.5 + Math.min(.5, R * 20), GOLD]; return [0]; });
   },
-  horse(ctx, w, h, t) { // hippotherapy horse, illustrative: two actuators lift a saddle to follow a walking gait
-    const g = (s) => .6 * Math.sin(s * 5.2) + .4 * Math.sin(s * 10.4 + 1), base = h * .86, amp = h * .05, x1 = w * .4, x2 = w * .6;
-    ctx.lineWidth = 1.5; ctx.lineCap = 'round';
-    for (const [col, lag, a] of [[GOLD, 0, .35], [INK, .12, .9]]) { ctx.strokeStyle = rgba(col, a); ctx.beginPath();
-      for (let i = 0; i <= 80; i++) { const x = w * (.08 + .84 * i / 80), y = h * .24 - amp * .9 * g(t - lag - (1 - i / 80) * 2.4); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
-    ctx.font = `${Math.max(10, Math.min(13, w / 50))}px "Geist Mono", ui-monospace, monospace`; ctx.fillStyle = rgba(GOLD, .6); ctx.fillText('horse', w * .08, h * .1); ctx.fillStyle = rgba(INK, .7); ctx.fillText('actuators', w * .2, h * .1);
-    const top = [x1, x2].map((x, k) => base - h * .3 - amp * g(t - .12 - k * .18));
-    ctx.strokeStyle = rgba(INK, .25); ctx.beginPath(); ctx.moveTo(w * .25, base); ctx.lineTo(w * .75, base); ctx.stroke();
-    [x1, x2].forEach((x, k) => { ctx.fillStyle = rgba(INK, .14); ctx.fillRect(x - 9, base - h * .2, 18, h * .2); ctx.fillStyle = rgba(GOLD, .8); ctx.fillRect(x - 3, top[k], 6, base - h * .2 - top[k]); });
-    ctx.strokeStyle = rgba(INK, .9); ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x1 - w * .1, top[0] - (top[1] - top[0]) * .5); ctx.lineTo(x2 + w * .1, top[1] + (top[1] - top[0]) * .5); ctx.stroke();
+  horse(ctx, w, h, t) { // hippotherapy horse: motion fitted from the team's video; tilt and lift scaled 2x so they read at this size
+    const P = 1.268, k = 2, kx = 1, H4 = (c, u) => c.reduce((s, v, i) => s + v * (i % 2 ? Math.sin : Math.cos)(6.2832 * (1 + (i >> 1)) * u), 0);
+    const pose = (tt) => { const u = (tt % P) / P; return [H4([1.293, .911, .084, .068, -.057, .145, -.02, .013], u) * k * Math.PI / 180, H4([3.632, 2.446, .125, -.159, -.161, .42, .048, .027], u) * kx / 187, H4([-.867, -.547, -.077, .087, .041, -.119, -.028, -.008], u) * k / 187]; };
+    const [rot, dx, dy] = pose(t), S = Math.min(w * .46, h * 1.05), cx = w * .34, yb = h * .56, yg = h * .9, bt = Math.max(3, S * .018);
+    const top = [[0, .6], [.12, .585], [.2, .569], [.3, .53], [.4, .5], [.5, .495], [.7, .5], [.8, .516], [.88, .55], [.95, .567], [1, .53]], prof = (x) => { let i = 1; while (i < top.length - 1 && top[i][0] < x) i++; const [x0, y0] = top[i - 1], [x1, y1] = top[i]; return .2 + (y0 + (y1 - y0) * (x - x0) / (x1 - x0) - .49) * 1.5; };
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = rgba(INK, .22); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - S * .45, yg); ctx.lineTo(cx + S * .45, yg); ctx.stroke();
+    const ox = cx + dx * S, oy = yb + dy * S, c = Math.cos(rot), s = Math.sin(rot), at = (x, y) => [ox + x * c - y * s, oy + x * s + y * c];
+    for (const ax of [-.22, .22]) { // each actuator pivots at the floor and pins to the board, so its rod length is what the code drives
+      const [px, py] = at(ax * S, bt), bx = cx + ax * S, L = Math.hypot(px - bx, py - yg), ux = (px - bx) / L, uy = (py - yg) / L, hl = (yg - yb) * .5;
+      ctx.strokeStyle = rgba(INK, .16); ctx.lineWidth = Math.max(10, S * .05); ctx.beginPath(); ctx.moveTo(bx, yg); ctx.lineTo(bx + ux * hl, yg + uy * hl); ctx.stroke();
+      ctx.strokeStyle = rgba(GOLD, .85); ctx.lineWidth = Math.max(3, S * .014); ctx.beginPath(); ctx.moveTo(bx + ux * hl, yg + uy * hl); ctx.lineTo(px, py); ctx.stroke();
+    }
+    ctx.save(); ctx.translate(ox, oy); ctx.rotate(rot);
+    ctx.fillStyle = rgba(INK, .85); ctx.fillRect(-S * .53, 0, S * 1.06, bt);
+    const gap = S * .008;
+    for (let i = 0; i < 8; i++) { // eight foam slabs, top traced from the video's saddle line
+      const x0 = i / 8, x1 = (i + 1) / 8; ctx.beginPath(); ctx.moveTo((x0 - .5) * S + gap, -1);
+      for (let j = 0; j <= 6; j++) { const x = x0 + (x1 - x0) * j / 6; ctx.lineTo((x - .5) * S + (j === 0 ? gap : j === 6 ? -gap : 0), -prof(x) * S); }
+      ctx.lineTo((x1 - .5) * S - gap, -1); ctx.closePath(); ctx.fillStyle = rgba(INK, .06); ctx.fill(); ctx.strokeStyle = rgba(INK, .7); ctx.lineWidth = 1.3; ctx.stroke();
+    }
+    ctx.restore();
+    const tx0 = w * .66, tx1 = w * .95, ty = h * .4, n = 36, span = 2.4; // the data points coming in from the right are what the back plays next
+    for (let i = n; i >= 0; i--) { const f = i / n, v = pose(t + f * span)[0] / (k * Math.PI / 180), x = tx0 + (tx1 - tx0) * f, y = ty - v * h * .045;
+      ctx.fillStyle = rgba(GOLD, i ? .75 * (1 - f * .7) : 1); ctx.beginPath(); ctx.arc(x, y, i ? 1.6 : 3.4, 0, 6.283); ctx.fill(); }
+    ctx.font = `${Math.max(10, Math.min(13, w / 50))}px "Geist Mono", ui-monospace, monospace`; ctx.fillStyle = rgba(INK, .5); ctx.textAlign = 'right'; ctx.fillText("real horse's movement", tx1, h * .16); ctx.textAlign = 'left';
   },
   term(ctx, w, h, t) { // illustrative, not a real interview
     const L = [['agent', "What's the event, and when is it?"], ['you', 'Spring showcase, a Tuesday in late April, 6 to 9 PM'],
