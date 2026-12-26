@@ -92,16 +92,16 @@ const CV = {
     { t: 'Full Stack Intern', d: 'May 2025 – September 2025', s: 'KPMG', b: [
       'Built an invite-only community platform on the MERN stack with role-based auth, REST APIs and secure Cloudinary uploads, deployed with Docker and AWS at 99.2% uptime in the pilot.'] }],
   projects: [
+    { t: 'Event Paperwork Agent', d: 'December 2026', tech: 'Python · Claude API (tool use) · Playwright · Pydantic · pytest', b: [
+      'Built an agent on the Claude API that interviews a club officer, checks room availability on the live booking system and fills a multi-page event approval form, with a person approving before anything is submitted.',
+      'Wrote the core tool-use loop (tool calls, error returns, stop conditions) that drives the agent, cutting the time to fill each event\u2019s form from about 20 minutes by hand to under 2 minutes.',
+      'Built a checker for 40+ approval rules that catches about 80% of the issues real reviewers raised on past forms, plus a reply drafter that flags any commitment not backed by the record.'] },
     { t: 'BoilerPark', d: 'April 2026', tech: 'React Native (Expo) · Python/Django · Redis · Postgres · WebSockets · OpenCV', b: [
       'Built a real-time parking analytics platform with Purdue University and Purdue Parking, integrating live campus camera feeds to surface garage-level occupancy and availability insights.',
       'Built a low-latency data pipeline (OpenCV vehicle detection, Redis caching, Postgres time-series storage) for live counts under 10s end-to-end, powering a production React Native (Expo) app with Google Maps.',
-      'Deployed Redis, Postgres, and WebSocket services to GCE with CI, health checks, and uptime monitoring, and led the team as Product Manager, defining story requirements.'] },
-    { t: 'Sentiment Analysis Trader', d: 'December 2025', tech: 'FinBERT · PyTorch · AWS Lambda · Docker · React · Supabase', b: [
-      'Built an automated trader that turns FinBERT (PyTorch) news sentiment into SPY trading signals, running serverless on AWS Lambda and Docker with a React + Supabase dashboard.'] },
-    { t: 'Human Activity Recognition', d: 'September 2026', tech: 'Python · PyTorch · scikit-learn · LightGBM', b: [
-      'Built an end-to-end ML pipeline on raw sensor streams, reaching 93.5% accuracy under leave-one-subject-out validation, then used int8 quantization to cut inference latency 3.6x on a Raspberry Pi.'] }],
+      'Deployed Redis, Postgres, and WebSocket services to GCE with CI, health checks, and uptime monitoring, and led the team as Product Manager, defining story requirements.'] }],
   skills: [['Languages', 'Python, TypeScript, JavaScript, SQL, Java, C/C++, Bash'], ['Frameworks', 'React, Next.js, React Native, Node.js, Express, FastAPI, Django, Flask, Zod'],
-    ['AI & ML', 'PyTorch, TensorFlow, Hugging Face, scikit-learn, embeddings, TFLite Micro, QAT/int8, OpenCV'], ['Data & Cloud', 'BigQuery, Postgres, MongoDB, Redis, GCP, AWS (Lambda, ECR), Docker, GitHub Actions, Linux'], ['AI Tools', 'Claude Code, Codex, Copilot']] };
+    ['AI & ML', 'Claude API, PyTorch, TensorFlow, Hugging Face, scikit-learn, TFLite Micro, QAT/int8, OpenCV'], ['Data & Cloud', 'BigQuery, Postgres, MongoDB, Redis, GCP, AWS (Lambda, ECR), Docker, GitHub Actions, Linux'], ['AI Tools', 'Claude Code, Codex, Copilot']] };
 const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const root = document.getElementById('cv');
 root.append(mk('h1', '', CV.name), mk('div', 'sub', CV.sub));
