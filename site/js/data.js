@@ -55,7 +55,7 @@ export const PROJECTS = [
     stats: [['+10.3%', 'paper-trading return, Mar 3 to Dec 24, 2026 (SPY, price only: +8.7%)'], ['0.94', 'Sharpe ratio (SPY: 0.87)'], ['−9.6%', 'max drawdown (SPY: −11.0%)']],
     stack: ['FinBERT', 'PyTorch', 'AWS Lambda', 'Docker', 'Supabase', 'React'], viz: 'line', sections: [
       ['Why I built it', "I'd never done any machine learning, and I was already into markets. So I set out to build a model that could beat the S&P 500, and learn along the way."],
-      ['What it does', "It reads market news, scores how positive or negative it is, and decides how much of an S&P 500 fund to buy or sell with paper money. A dashboard shows how the portfolio is doing against the market. I designed it myself, which is how I learned Figma."],
+      ['What it does', "It reads market news, scores how positive or negative it is, and decides how much of an S&P 500 fund to buy or sell with paper money. A dashboard shows how the portfolio is doing against the market. I designed it myself, through which I learned Figma."],
       ['How it works', "I fine-tuned FinBERT, a language model for financial text, on about a decade of news articles, then backtested it and tested it on data it had never seen, to make sure it wasn't overfitting. New articles come in about every 30 minutes, the model scores them, and the scores set the trade."],
       ['The hardest part', "For a while, my model kept getting worse and I didn't know why. I had to learn how its layers work, then unfreeze a few and retrain them. After that, it finally started getting better."],
     ] },
