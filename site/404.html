@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="/">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Page not found · Utkarsh Majithia</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%230d0c0b%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%224%22 fill=%22%23ffd9a0%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap">
+<script type="importmap">{ "imports": { "three": "./lib/three.bundle.min.js" } }</script>
+<style>
+:root{--ink:#f4efe6;--ink2:rgba(244,239,230,.68);--ink3:rgba(244,239,230,.42);--night:#0d0c0b;--gold:#d8b46a;
+--serif:"Instrument Serif",Georgia,serif;--sans:"Geist",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace;--ease:cubic-bezier(.16,1,.3,1)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--night);color:var(--ink);font-family:var(--sans);overflow:hidden}
+body{background:
+  radial-gradient(ellipse 60% 55% at 30% 70%,rgba(216,180,106,.07),transparent 70%),
+  radial-gradient(circle,rgba(244,239,230,.075) .9px,transparent 1.3px) 0 0/14px 14px,var(--night)}
+#fallen,#road{position:fixed;inset:0;width:100vw;height:100vh;display:block;pointer-events:none}
+#road{z-index:2}
+.um{position:fixed;top:22px;left:26px;z-index:5;font:400 22px/1 var(--serif);letter-spacing:.02em;color:var(--ink);text-decoration:none}
+.copy{position:fixed;z-index:3;left:58%;top:50%;transform:translateY(-58%);width:min(470px,36vw)}
+.f-eyebrow{font:500 12px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+.f-h1{font:400 clamp(46px,5.6vw,86px)/.98 var(--serif);letter-spacing:-.01em;margin:.32em 0 .28em;text-wrap:balance}
+.f-p{font:300 18px/1.55 var(--sans);color:var(--ink2);max-width:30em;text-wrap:pretty}
+.f-btn{display:inline-flex;align-items:center;gap:12px;margin-top:34px;padding:15px 22px 15px 24px;border-radius:999px;border:1px solid rgba(216,180,106,.55);
+  color:var(--ink);text-decoration:none;font:500 15px/1 var(--sans);background:rgba(13,12,11,.55);backdrop-filter:blur(6px);
+  transition:border-color .25s var(--ease),background .25s var(--ease),box-shadow .25s var(--ease)}
+.f-btn svg{width:18px;height:18px;transition:transform .3s var(--ease)}
+.f-btn:hover,.f-btn:focus-visible{border-color:var(--gold);background:rgba(216,180,106,.12);box-shadow:0 0 40px rgba(216,180,106,.18);outline:none}
+.f-btn:hover svg,.f-btn:focus-visible svg{transform:translateX(3px)}
+.f-credit{position:fixed;z-index:3;right:26px;bottom:20px;text-align:right;font:italic 13px/1.3 var(--serif);color:var(--ink3);max-width:46ch}
+.copy>*{opacity:0;transform:translateY(12px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+body.in .copy>*{opacity:1;transform:none}
+body.in .copy>:nth-child(2){transition-delay:.12s}body.in .copy>:nth-child(3){transition-delay:.24s}body.in .copy>:nth-child(4){transition-delay:.5s}
+.f-credit{opacity:0;transition:opacity 1.2s var(--ease) .6s}body.in .f-credit{opacity:1}
+/* preview-only switcher */
+.pick{position:fixed;top:18px;right:20px;z-index:6;display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.pick a{font:500 11.5px/1 var(--mono);padding:8px 12px;border-radius:999px;color:var(--ink2);text-decoration:none}
+.pick a.on{background:rgba(216,180,106,.16);color:var(--ink)}
+.no-gl #fallen{display:none}
+.st-marcus .copy{left:7vw}
+.st-marcus .f-credit{left:26px;right:auto;text-align:left}
+@media (max-width:760px){
+  .copy,.st-marcus .copy{left:24px;right:24px;width:auto;top:auto;bottom:max(64px,9vh);transform:none}
+  .f-h1{font-size:clamp(40px,11vw,56px)}
+  .f-p{font-size:16px}
+  .f-btn{margin-top:24px}
+  .f-credit{left:24px;right:24px;bottom:18px;font-size:11.5px;text-align:left}
+  .pick{top:auto;bottom:auto;top:16px;right:14px}.pick a{padding:7px 9px;font-size:10.5px}
+}
+@media (prefers-reduced-motion:reduce){.copy>*,.f-credit{transition:none}}
+.spark{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:100}
+html.spark-on,html.spark-on *{cursor:none!important}
+</style>
+</head>
+<body data-statue="hand">
+<canvas id="fallen" aria-hidden="true"></canvas>
+<canvas id="road" aria-hidden="true"></canvas>
+<a class="um" href="/" aria-label="Home">UM</a>
+<main class="copy">
+  <p class="f-eyebrow"></p>
+  <h1 class="f-h1"></h1>
+  <p class="f-p"></p>
+  <a class="f-btn" href="/"><span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+</main>
+<p class="f-credit"></p>
+<script type="module" src="js/fallen.js"></script>
+<script src="js/spark.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Résumé · Utkarsh Majithia</title>
+<meta name="description" content="Résumé of Utkarsh Majithia, software developer. Computer Science + EE at Purdue, Class of 2027.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap">
+<style>
+:root{--ink:#f4efe6;--ink2:rgba(244,239,230,.7);--ink3:rgba(244,239,230,.42);--line:rgba(255,255,255,.1);--night:#101010;--gold:#d8b46a;--gold-deep:#6e5222;--red:#ff4a33;
+--serif:"Instrument Serif",Georgia,serif;--sans:"Geist",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace;--ease:cubic-bezier(.16,1,.3,1)}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(circle,rgba(244,239,230,.06) .9px,transparent 1.3px) 0 0/14px 14px,var(--night);color:var(--ink);font-family:var(--sans)}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(20px,4vw,48px)}
+.top{display:flex;justify-content:space-between;align-items:center;padding:26px 0}
+.top a{font:500 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);transition:color .3s}.top a:hover{color:var(--gold)}
+.top .um{font:italic 400 26px/1 var(--serif);letter-spacing:0;text-transform:none;color:var(--ink)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:clamp(32px,5vw,80px);align-items:start;padding:40px 0 120px}
+/* the gold résumé */
+.cv h1{font:400 clamp(52px,6.4vw,92px)/1 var(--serif);letter-spacing:-.01em}
+.cv .sub{margin-top:16px;font:500 12px/1.8 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.cv .links{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;font:400 14px/1.4 var(--mono);color:var(--ink2)}.cv .links a:hover{color:var(--gold)}
+.cv h2{display:flex;align-items:center;gap:14px;margin:64px 0 8px;font:500 12px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+.cv h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(216,180,106,.45),rgba(216,180,106,0))}
+.cv .e{padding:24px 0 22px;border-bottom:1px solid var(--line)}.cv .e:last-child{border-bottom:0}
+.cv .eh{display:grid;grid-template-columns:1fr auto;gap:4px 20px;align-items:baseline}
+.cv .eh b{font:400 28px/1.1 var(--serif);font-weight:400}.cv .eh time{font:500 12px/1 var(--mono);letter-spacing:.1em;color:var(--gold);text-align:right;white-space:nowrap}
+.cv .eh span{grid-column:1/-1;font:400 15px/1.4 var(--sans);color:var(--ink3)}
+.cv .tech{margin-top:8px;font:400 12.5px/1.7 var(--mono);color:var(--ink3);letter-spacing:.02em}
+.cv ul{margin:12px 0 0;padding-left:18px}.cv li{margin:7px 0;font:300 16px/1.6 var(--sans);color:var(--ink2)}.cv li::marker{color:var(--gold)}
+.cv .p{margin-top:10px;font:300 16px/1.6 var(--sans);color:var(--ink2)}
+.cv dl{display:grid;grid-template-columns:130px 1fr;gap:12px 24px;padding-top:20px}.cv dt{font:500 11.5px/1.6 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink3)}.cv dd{font:300 16px/1.6 var(--sans);color:var(--ink2)}
+/* the normal one: big, sticky, one click */
+.plain{position:sticky;top:28px;border:1px solid rgba(216,180,106,.3);border-radius:6px;padding:22px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01))}
+.plain .lbl{font:500 11.5px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.plain h3{font:400 34px/1.05 var(--serif);margin:10px 0 6px;font-weight:400}.plain p{font:300 14px/1.5 var(--sans);color:var(--ink3)}
+.plain .pg{display:block;margin:18px 0;border-radius:3px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(0,0,0,.9);transition:transform .5s var(--ease)}.plain .pg:hover{transform:translateY(-4px)}
+.plain .pg img{display:block;width:100%;height:auto}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:17px 18px;border-radius:999px;font:500 14px/1 var(--mono);letter-spacing:.08em;transition:.3s}
+.btn.gold{background:var(--gold);color:#17120a}.btn.gold:hover{background:#e6c682}
+.btn.ghost{margin-top:10px;border:1px solid var(--line);color:var(--ink2)}.btn.ghost:hover{border-color:rgba(216,180,106,.55);color:var(--ink)}
+@media (max-width:960px){.grid{grid-template-columns:1fr}.plain{position:relative;top:0;order:-1;display:grid;grid-template-columns:140px 1fr;gap:0 20px;align-items:center}.plain .pg{grid-row:1/5;margin:0}.plain .btns{grid-column:2}.cv dl{grid-template-columns:1fr;gap:2px}.cv dd{margin-bottom:12px}}
+@media (max-width:520px){.btn{font-size:12.5px;padding:15px 12px;white-space:nowrap}.plain{grid-template-columns:96px 1fr}.plain h3{font-size:26px}.cv .eh{grid-template-columns:1fr}.cv .eh time{text-align:left;grid-row:2}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><a class="um" href="index.html" aria-label="Home">UM</a><a href="index.html#final">← Back to the site</a></header>
+  <div class="grid">
+    <main class="cv" id="cv"></main>
+    <aside class="plain" aria-label="Plain PDF résumé">
+      <div class="lbl">Prefer the normal one?</div>
+      <h3>One-page PDF</h3>
+      
+      <a class="pg" data-pdf target="_blank" rel="noopener"><img src="assets/resume_page.webp" alt="Preview of the one-page PDF résumé" width="935" height="1210"></a>
+      <div class="btns"><a class="btn gold" data-pdf download="Utkarsh_Majithia_Resume.pdf">Download PDF ↓</a><a class="btn ghost" data-pdf target="_blank" rel="noopener">Open in new tab ↗</a></div>
+    </aside>
+  </div>
+</div>
+<script>
+// To update: swap assets/resume.pdf (and assets/resume_page.webp), then edit this object. Nothing else on the page changes.
+const PDF = 'assets/resume.pdf';
+const CV = {
+  name: 'Utkarsh Majithia', sub: 'Computer Science + EE · Purdue · Class of 2027',
+  links: [['utkarsh-dev.com', 'https://utkarsh-dev.com'], ['utkarsh.majithia13@gmail.com', 'mailto:utkarsh.majithia13@gmail.com'], ['linkedin.com/in/utkarsh-majithia', 'https://www.linkedin.com/in/utkarsh-majithia'], ['github.com/Utkarsh-M13', 'https://github.com/Utkarsh-M13']],
+  education: [{ t: 'Purdue University', d: 'Expected May 2027', s: 'B.S. Computer Science, Electrical Engineering · West Lafayette, IN', p: 'Coursework: Data Structures & Algorithms, Operating Systems, Probability & Statistics, Linear Algebra' }],
+  experience: [
+    { t: 'Software Engineer Intern', d: 'June 2026 – August 2026', s: 'Virtusa · San Jose, CA', b: [
+      'Built DataFixer, an agentic data-cleaning engine in Python (pandas, PyArrow) whose 15+ agents detect 14 error types in CSV, Excel and BigQuery data and route fixes by confidence to auto-fix or human review.',
+      'Implemented detection with Great Expectations, scikit-learn (Isolation Forest) and embeddings, validated against a labeled ground-truth harness with 1.0 precision/recall on rule-based detectors.',
+      'Delivered a typed FastAPI service and Next.js/React review dashboard (live diff, accept/edit/reject), backed by 680+ tests on GitHub Actions CI so every change shipped green.'] },
+    { t: 'Undergraduate Researcher', d: 'August 2026 – Present', s: 'Snowball Lab, Purdue University · West Lafayette, IN', b: [
+      'Cut on-device inference latency 4.1x (492 to 120 ms) for a 30-keyword DS-CNN on an Arm Cortex-M33 (nRF5340) by profiling TFLite Micro per layer, meeting a 200 ms real-time budget.',
+      'Implemented quantization-aware training (TensorFlow Model Optimization), closing a 54-point device-vs-PC confidence gap caused by CMSIS-NN int8 rounding, at under 0.5 pts accuracy cost.'] },
+    { t: 'Vice President of Operations', d: 'August 2025 – Present', s: 'Purdue Stack SWE Club · West Lafayette, IN', b: [
+      'Own operations for an 80+ member software engineering club, managing budget, university funding accounts, room bookings, and recruitment to keep every project team shipping.',
+      'As Project Lead on client-facing teams, turned stakeholder requirements into sprints and shipped a production CRM for a licensed realtor (Next.js, Flask, MongoDB) that replaced manual workflows.'] },
+    { t: 'Full Stack Intern', d: 'May 2025 – September 2025', s: 'KPMG', b: [
+      'Built an invite-only community platform on the MERN stack with role-based auth, REST APIs and secure Cloudinary uploads, deployed with Docker and AWS at 99.2% uptime in the pilot.'] }],
+  projects: [
+    { t: 'BoilerPark', d: 'April 2026', tech: 'React Native (Expo) · Python/Django · Redis · Postgres · WebSockets · OpenCV', b: [
+      'Built a real-time parking analytics platform with Purdue University and Purdue Parking, integrating live campus camera feeds to surface garage-level occupancy and availability insights.',
+      'Built a low-latency data pipeline (OpenCV vehicle detection, Redis caching, Postgres time-series storage) for live counts under 10s end-to-end, powering a production React Native (Expo) app with Google Maps.',
+      'Deployed Redis, Postgres, and WebSocket services to GCE with CI, health checks, and uptime monitoring, and led the team as Product Manager, defining story requirements.'] },
+    { t: 'Sentiment Analysis Trader', d: 'December 2025', tech: 'FinBERT · PyTorch · AWS Lambda · Docker · React · Supabase', b: [
+      'Built an automated trader that turns FinBERT (PyTorch) news sentiment into SPY trading signals, running serverless on AWS Lambda and Docker with a React + Supabase dashboard.'] },
+    { t: 'Human Activity Recognition', d: 'September 2026', tech: 'Python · PyTorch · scikit-learn · LightGBM', b: [
+      'Built an end-to-end ML pipeline on raw sensor streams, reaching 93.5% accuracy under leave-one-subject-out validation, then used int8 quantization to cut inference latency 3.6x on a Raspberry Pi.'] }],
+  skills: [['Languages', 'Python, TypeScript, JavaScript, SQL, Java, C/C++, Bash'], ['Frameworks', 'React, Next.js, React Native, Node.js, Express, FastAPI, Django, Flask, Zod'],
+    ['AI & ML', 'PyTorch, TensorFlow, Hugging Face, scikit-learn, embeddings, TFLite Micro, QAT/int8, OpenCV'], ['Data & Cloud', 'BigQuery, Postgres, MongoDB, Redis, GCP, AWS (Lambda, ECR), Docker, GitHub Actions, Linux'], ['AI Tools', 'Claude Code, Codex, Copilot']] };
+const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const root = document.getElementById('cv');
+root.append(mk('h1', '', CV.name), mk('div', 'sub', CV.sub));
+const L = mk('div', 'links'); CV.links.forEach(([t, h]) => { const a = mk('a', '', t); a.href = h; if (h.startsWith('http')) { a.target = '_blank'; a.rel = 'noopener'; } L.append(a); }); root.append(L);
+function entries(title, list) { root.append(mk('h2', '', title)); list.forEach((x) => { const e = mk('section', 'e'), h = mk('div', 'eh'); h.append(mk('b', '', x.t), mk('time', '', x.d)); if (x.s) h.append(mk('span', '', x.s)); e.append(h);
+  if (x.tech) e.append(mk('div', 'tech', x.tech)); if (x.p) e.append(mk('div', 'p', x.p)); if (x.b) { const u = mk('ul'); x.b.forEach((t) => u.append(mk('li', '', t))); e.append(u); } root.append(e); }); }
+entries('Education', CV.education); entries('Experience', CV.experience); entries('Projects', CV.projects);
+root.append(mk('h2', '', 'Technical skills')); const dl = mk('dl'); CV.skills.forEach(([k, v]) => dl.append(mk('dt', '', k), mk('dd', '', v))); root.append(dl);
+document.querySelectorAll('[data-pdf]').forEach((a) => (a.href = PDF));
+</script>
+</body>
+</html>
