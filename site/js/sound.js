@@ -1,0 +1,181 @@
+// Site sound: everything is synthesised here (no audio files), off until the visitor turns it on.
+// Browsers only allow audio after a tap, click or key press, so a saved "on" waits for the first one.
+const KEY = 'um-sound';
+const root = document.documentElement;
+const btn = document.createElement('button');
+btn.className = 'snd';
+btn.type = 'button';
+btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path class="w1" d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M18 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
+document.body.appendChild(btn);
+
+let want = false;
+try { want = localStorage.getItem(KEY) === '1'; } catch (e) { /* private mode */ }
+let ctx = null, A = null;
+
+function show() {
+  btn.setAttribute('aria-pressed', String(want));
+  btn.setAttribute('aria-label', want ? 'Sound on' : 'Sound off');
+  btn.title = want ? 'Sound on' : 'Sound off';
+  root.classList.toggle('snd-on', want);
+}
+show();
+
+btn.addEventListener('click', () => {
+  want = !want;
+  try { localStorage.setItem(KEY, want ? '1' : '0'); } catch (e) { /* private mode */ }
+  show();
+  if (want) start(); else if (A) { A.master.gain.setTargetAtTime(0, ctx.currentTime, 0.12); setTimeout(() => { if (!want) ctx.suspend(); }, 700); }
+});
+// a saved "on" starts at the first gesture anywhere
+const first = () => { if (want) start(); };
+for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, first, { passive: true });
+document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (want) ctx.resume(); });
+
+function start() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    A = build();
+    requestAnimationFrame(tick);
+  }
+  if (ctx.state !== 'running') ctx.resume();
+  A.master.gain.setTargetAtTime(1.3, ctx.currentTime, 0.4);
+}
+
+// ---------- graph ----------
+function noiseBuf(sec) {
+  const b = ctx.createBuffer(1, Math.round(ctx.sampleRate * sec), ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return b;
+}
+function impulse(sec, decay) {
+  const n = Math.round(ctx.sampleRate * sec), b = ctx.createBuffer(2, n, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let lp = 0;
+    for (let i = 0; i < n; i++) { lp += (Math.random() * 2 - 1 - lp) * 0.35; d[i] = lp * Math.pow(1 - i / n, decay); } }
+  return b;
+}
+function build() {
+  const master = ctx.createGain(); master.gain.value = 0;
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
+  master.connect(comp).connect(ctx.destination);
+  const verb = ctx.createConvolver(); verb.buffer = impulse(3.6, 3.2);
+  const wet = ctx.createGain(); wet.gain.value = 0.55; verb.connect(wet).connect(master);
+  const send = (node, dry = 1, rev = 0.5) => { const g = ctx.createGain(); g.gain.value = dry; node.connect(g).connect(master); const r = ctx.createGain(); r.gain.value = rev; node.connect(r).connect(verb); };
+  const noise = noiseBuf(2);
+
+  // the opening has its own bus, faded out as Projects slides up
+  const heroBus = ctx.createGain(); heroBus.gain.value = 1; send(heroBus, 1, 0.6);
+
+  // 1. air: an open D chord that brightens and swells as the hands close in
+  const padLP = ctx.createBiquadFilter(); padLP.type = 'lowpass'; padLP.frequency.value = 500; padLP.Q.value = 0.4;
+  const pad = ctx.createGain(); pad.gain.value = 0; padLP.connect(pad).connect(heroBus);
+  for (const [f, a] of [[73.42, 0.5], [146.83, 0.7], [220, 0.55], [329.63, 0.35], [440, 0.18]]) {
+    for (const cents of [-5, 5]) {
+      const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = cents;
+      const g = ctx.createGain(); g.gain.value = a * 0.5; o.connect(g).connect(padLP); o.start();
+    }
+  }
+  const breath = ctx.createOscillator(); breath.frequency.value = 0.09; const bd = ctx.createGain(); bd.gain.value = 0.012;
+  breath.connect(bd).connect(pad.gain); breath.start();
+  const air = ctx.createBufferSource(); air.buffer = noise; air.loop = true;
+  const airBP = ctx.createBiquadFilter(); airBP.type = 'bandpass'; airBP.frequency.value = 1400; airBP.Q.value = 0.6;
+  const airG = ctx.createGain(); airG.gain.value = 0; air.connect(airBP).connect(airG).connect(heroBus); air.start();
+
+  // 2. the machine: a low hum that grows under the robot
+  const humLP = ctx.createBiquadFilter(); humLP.type = 'lowpass'; humLP.frequency.value = 170; humLP.Q.value = 5;
+  const hum = ctx.createGain(); hum.gain.value = 0; humLP.connect(hum).connect(heroBus);
+  for (const [f, t] of [[55, 'sawtooth'], [55.35, 'sawtooth'], [110, 'sine']]) { const o = ctx.createOscillator(); o.type = t; o.frequency.value = f; const g = ctx.createGain(); g.gain.value = t === 'sine' ? 0.5 : 0.35; o.connect(g).connect(humLP); o.start(); }
+  const wob = ctx.createOscillator(); wob.frequency.value = 0.13; const wd = ctx.createGain(); wd.gain.value = 45; wob.connect(wd).connect(humLP.frequency); wob.start();
+
+  // everything outside the opening shares one quiet bus
+  const fx = ctx.createGain(); fx.gain.value = 1; send(fx, 1, 0.7);
+  return { master, heroBus, pad, padLP, airG, hum, fx, noise, verb };
+}
+
+// ---------- one-shots ----------
+function bell(t0, f0, amp) {
+  const parts = [[0.5, 0.35, 5.5], [1, 1, 4.5], [2.0, 0.45, 2.8], [2.76, 0.28, 2.0], [4.07, 0.16, 1.3], [5.43, 0.09, 0.9]];
+  for (const [r, a, d] of parts) {
+    const o = ctx.createOscillator(); o.frequency.value = f0 * r;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(a * amp, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+    o.connect(g).connect(A.heroBus); o.start(t0); o.stop(t0 + d + 0.05);
+  }
+  // a breath of glitter on top
+  for (let i = 0; i < 14; i++) grain(t0 + Math.random() * 0.5, 5000 + Math.random() * 5000, 0.025 * Math.random(), A.heroBus);
+}
+function grain(t0, freq, amp, out) {
+  const s = ctx.createBufferSource(); s.buffer = A.noise;
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = 6;
+  const g = ctx.createGain(); const len = 0.004 + Math.random() * 0.018;
+  g.gain.setValueAtTime(amp, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+  const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  if (p) { p.pan.value = Math.random() * 1.6 - 0.8; s.connect(bp).connect(g).connect(p).connect(out); } else s.connect(bp).connect(g).connect(out);
+  s.start(t0, Math.random() * 1.8, len + 0.01);
+}
+function note(f, amp) {
+  if (!A || ctx.state !== 'running') return;
+  const t0 = ctx.currentTime;
+  for (const [r, a, ty] of [[1, 1, 'sine'], [2, 0.18, 'triangle']]) {
+    const o = ctx.createOscillator(); o.type = ty; o.frequency.value = f * r;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(amp * a, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.4);
+    o.connect(g).connect(A.fx); o.start(t0); o.stop(t0 + 1.5);
+  }
+}
+function whoosh(up) {
+  if (!A || ctx.state !== 'running') return;
+  const t0 = ctx.currentTime, s = ctx.createBufferSource(); s.buffer = A.noise;
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
+  bp.frequency.setValueAtTime(up ? 300 : 2400, t0); bp.frequency.exponentialRampToValueAtTime(up ? 2400 : 300, t0 + 0.45);
+  const g = ctx.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.09, t0 + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55);
+  s.connect(bp).connect(g).connect(A.fx); s.start(t0, Math.random(), 0.6);
+}
+
+// ---------- following the opening ----------
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+let lastPs = 0, lastT = 0, touched = false, nextGrain = 0;
+function tick(now) {
+  requestAnimationFrame(tick);
+  if (!A || ctx.state !== 'running') return;
+  const h = window.__heroSt, t = ctx.currentTime;
+  if (!h) return;
+  const T = h.tTouch || 0.46, ps = h.ps, ex = h.exit || 0;
+  const dt = Math.max(1e-3, (now - lastT) / 1000), speed = Math.abs(ps - lastPs) / dt; lastT = now; lastPs = ps;
+
+  const q = Math.min(1, ps / T), post = smooth(T + 0.03, 0.9, ps);
+  A.heroBus.gain.setTargetAtTime(1 - smooth(0, 0.6, ex), t, 0.15);
+  A.pad.gain.setTargetAtTime((0.035 + 0.075 * q * q) * (1 - 0.8 * post), t, 0.2);
+  A.padLP.frequency.setTargetAtTime(450 + 2200 * q * q * (1 - 0.6 * post), t, 0.2);
+  A.airG.gain.setTargetAtTime(0.012 + 0.03 * q * (1 - post), t, 0.3);
+  A.hum.gain.setTargetAtTime(0.11 * smooth(0.7, 1, ps), t, 0.3);
+
+  // the touch rings once each time the fingers meet
+  if (!touched && q >= 0.999) { touched = true; bell(t + 0.01, 587.33, 0.16); }
+  else if (touched && q < 0.985) touched = false;
+
+  // the painting crackles as it burns into dots, faster when the scroll is faster
+  const burning = ps > T + 0.04 && ps < 0.9;
+  if (burning) {
+    const rate = Math.min(70, 4 + speed * 260);
+    while (nextGrain < t + 0.05) { nextGrain = Math.max(nextGrain, t) + (-Math.log(Math.random()) / rate); grain(nextGrain, 1500 + Math.random() * 5500, 0.03 + Math.random() * 0.06, A.heroBus); }
+  } else nextGrain = t;
+}
+
+// ---------- the rest of the site ----------
+const SCALE = [587.33, 659.25, 739.99, 880, 987.77, 1174.66, 1318.51, 1479.98, 1760];   // D major pentatonic, one per star
+const idx = (el) => [...el.parentElement.querySelectorAll('.o2s')].indexOf(el);
+let lastHover = 0;
+document.addEventListener('pointerover', (e) => {
+  const s = e.target.closest && e.target.closest('.o2s');
+  if (!s || e.pointerType !== 'mouse' || s.contains(e.relatedTarget)) return;
+  const n = performance.now(); if (n - lastHover < 70) return; lastHover = n;
+  note(SCALE[idx(s) % SCALE.length], 0.035);
+});
+document.addEventListener('click', (e) => {
+  const s = e.target.closest && e.target.closest('.o2s');
+  if (s) { const f = SCALE[idx(s) % SCALE.length]; note(f, 0.06); note(f / 2, 0.035); }
+});
+const cs = document.querySelector('.cs');
+if (cs) { let open = cs.classList.contains('on'); new MutationObserver(() => { const o = cs.classList.contains('on'); if (o !== open) { open = o; whoosh(o); } }).observe(cs, { attributes: true, attributeFilter: ['class'] }); }
+const fb = document.getElementById('fb');
+if (fb) new MutationObserver(() => { if (fb.classList.contains('done') && !fb.dataset.rang) { fb.dataset.rang = '1'; note(880, 0.05); setTimeout(() => note(1174.66, 0.05), 140); } }).observe(fb, { attributes: true, attributeFilter: ['class'] });

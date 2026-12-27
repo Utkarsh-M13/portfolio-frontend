@@ -376,6 +376,7 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
     const fitDist = (w, hMin) => Math.max(w / 2 / (tanHalf() * camera.aspect), hMin / 2 / tanHalf());
 
     const st = { ps: reduced ? 1 : 0, touched: false, sparkT: -1e9, sustain: reduced ? 1 : 0, mx: 0, my: 0, sx: 0, sy: 0, t0: 0 };
+    window.__heroSt = st;   // read by sound.js
     addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse') return;
       st.hasPointer = true;
@@ -401,6 +402,7 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
     const dbgTau = (() => { const v = new URLSearchParams(location.search).get('tau'); return v === null ? null : +v; })();
     const dbgRT = (() => { const v = new URLSearchParams(location.search).get('rt'); return v === null ? null : +v; })();
     const T_TOUCH = 0.46;
+    st.tTouch = T_TOUCH;
     const dbgMorph = (() => { const v = new URLSearchParams(location.search).get('morph'); return v === null ? null : +v; })();
     let last = performance.now();
     let needsStatic = true;

@@ -218,6 +218,7 @@ html.past .corner{opacity:0;pointer-events:none}
 <script type="module" src="js/works.js"></script>
 <script type="module" src="js/aboutsec.js"></script>
 <script type="module" src="js/feedback.js"></script>
+<script type="module" src="js/sound.js"></script>
 <script>
 document.querySelectorAll('#final [data-copy]').forEach((b) => b.addEventListener('click', () => { const v = b.dataset.copy, t = document.getElementById('ctoast');
   (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => (t.textContent = 'Email copied'), () => { location.href = 'mailto:' + v; t.textContent = 'Opening your mail app'; });
