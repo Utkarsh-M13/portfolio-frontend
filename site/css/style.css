@@ -47,15 +47,20 @@ a { color: inherit; }
   background: #d9d0bd;
 }
 #gl, .poster { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.poster { object-fit: cover; object-position: 50% 42%; opacity: 0; }
+.poster { object-fit: cover; object-position: 50% 50%; opacity: 0; }
 .no-webgl .poster { opacity: 1; }
 .no-webgl #gl { display: none; }
 /* the phone took the 3D away for a moment: the still painting covers until it's back */
 .gl-lost .poster { opacity: 1; }
+.gl-lost.gl-late .poster { opacity: 0; } /* figures had already faded out */
+.gl-lost.gl-late .stage { background: #0e0c0f; }
 .gl-lost #gl { visibility: hidden; }
 /* no WebGL: the poster holds one screen, then Projects covers it */
 .no-webgl .hero { height: 200vh; height: 200svh; }
 .no-webgl #P { background: #101010; }
+/* the still is light marble: dark ink keeps the name readable on it */
+.no-webgl .name { color: #2a2420; text-shadow: 0 0 36px rgba(250, 246, 236, 0.85); }
+.no-webgl .tag { color: #4a423b; }
 
 .cue {
   position: absolute; left: 50%; bottom: calc(28px + var(--bb, 0px)); transform: translateX(-50%);
