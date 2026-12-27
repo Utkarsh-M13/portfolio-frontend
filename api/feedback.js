@@ -39,9 +39,11 @@ module.exports = async function (req, res) {
             subject: 'New feedback on utkarsh-dev.com',
             text: `${message}\n\n${email ? `From: ${email}` : 'No email left.'}`,
           }),
-        }).then((r) => r.ok, () => false)
-      : Promise.resolve(false),
+        }).then(async (r) => (r.ok ? true : `resend ${r.status} ${(await r.json().catch(() => ({}))).name || ''}`.trim()), () => 'resend unreachable')
+      : Promise.resolve('no key'),
   ]);
-  if (stored || mailed) res.status(200).json({ ok: true });
-  else res.status(502).json({ ok: false, error: 'unavailable' });
+  // stored/mailed say which half worked, so a missing email can be traced without server logs.
+  const out = { stored, mailed: mailed === true, ...(mailed === true ? {} : { mailError: mailed }) };
+  if (stored || mailed === true) res.status(200).json({ ok: true, ...out });
+  else res.status(502).json({ ok: false, error: 'unavailable', ...out });
 };
