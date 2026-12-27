@@ -119,15 +119,21 @@ function build() {
 }
 
 // ---------- one-shots ----------
-function bell(t0, f0, amp) {
-  const parts = [[0.5, 0.35, 5.5], [1, 1, 4.5], [2.0, 0.45, 2.8], [2.76, 0.28, 2.0], [4.07, 0.16, 1.3], [5.43, 0.09, 0.9]];
-  for (const [r, a, d] of parts) {
-    const o = ctx.createOscillator(); o.frequency.value = f0 * r;
-    const g = ctx.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(a * amp, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
-    o.connect(g).connect(A.heroBus); o.start(t0); o.stop(t0 + d + 0.05);
-  }
-  // a breath of glitter on top
-  for (let i = 0; i < 14; i++) grain(t0 + Math.random() * 0.5, 5000 + Math.random() * 5000, 0.025 * Math.random(), A.heroBus);
+// the touch: the choir swells into one held "oh", a bright open D chord above the background voices
+function ohh(t0, amp) {
+  const out = ctx.createGain(); out.gain.setValueAtTime(0, t0);
+  out.gain.linearRampToValueAtTime(amp, t0 + 0.9); out.gain.setTargetAtTime(amp * 0.7, t0 + 1.6, 0.8); out.gain.setTargetAtTime(0, t0 + 3.2, 1.1);
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3400; lp.connect(out); out.connect(A.heroBus);
+  const bank = ctx.createGain(); bank.connect(lp);
+  for (const [f, q, a] of [[460, 6, 1], [820, 9, 0.5], [2800, 14, 0.12]]) { const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; const g = ctx.createGain(); g.gain.value = a; bank.connect(bp).connect(g).connect(out); }
+  bank.disconnect(lp);
+  const end = t0 + 9;
+  [293.66, 440, 587.33, 739.99, 880].forEach((f, i) => {
+    const vib = ctx.createOscillator(); vib.frequency.value = 4.8 + i * 0.3; const vd = ctx.createGain(); vd.gain.value = 9; vib.connect(vd); vib.start(t0); vib.stop(end);
+    const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null; const vg = ctx.createGain(); vg.gain.value = [1, 0.8, 0.7, 0.5, 0.35][i];
+    if (pan) { pan.pan.value = [-0.4, 0.5, -0.15, 0.3, -0.6][i]; vg.connect(pan).connect(bank); } else vg.connect(bank);
+    for (const c of [-9, 0, 8]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = c; vd.connect(o.detune); o.connect(vg); o.start(t0 + i * 0.06); o.stop(end); }
+  });
 }
 function grain(t0, freq, amp, out) {
   const s = ctx.createBufferSource(); s.buffer = A.noise;
@@ -195,8 +201,8 @@ function tick(now) {
   A.hum.gain.setTargetAtTime(0.11 * smooth(0.7, 1, ps), t, 0.3);
   sing(t, q, ex);
 
-  // the touch rings once each time the fingers meet
-  if (!touched && q >= 0.999) { touched = true; bell(t + 0.01, 587.33, 0.16); }
+  // the choir sings "oh" once each time the fingers meet
+  if (!touched && q >= 0.999) { touched = true; ohh(t + 0.01, 0.1); }
   else if (touched && q < 0.985) touched = false;
 
   // the painting crackles as it burns into dots, faster when the scroll is faster
