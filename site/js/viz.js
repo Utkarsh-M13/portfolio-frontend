@@ -104,7 +104,7 @@ const KINDS = {
     if (scan < 1.05) { const g = ctx.createLinearGradient(0, scanY - 18, 0, scanY); g.addColorStop(0, 'rgba(216,180,106,0)'); g.addColorStop(1, 'rgba(216,180,106,.16)'); ctx.fillStyle = g; ctx.fillRect(x0, scanY - 18, cw, 18); ctx.fillStyle = rgba(GOLD, .8); ctx.fillRect(x0, scanY, cw, 1); }
     ctx.globalAlpha = 1;
   },
-  wave(ctx, w, h, t) { // wake word
+  wave(ctx, w, h, t) { // voice recognition: one of the 30 words lights up in the listening window
     const mid = h * .5, win = w * .62, sp = w * .11;
     const words = [0, 1.7, 3.1, 4.9, 6.3]; const L = 7.4; const wake = 3;
     const env = (x) => { let a = .06; const tt = t % L; words.forEach((p, i) => { const cx = win + (tt - p) * sp * -1 + 0; const xc = win - (p - tt) * sp; const d = (x - xc) / (w * (i === wake ? .07 : .045)); a += Math.exp(-d * d) * (i === wake ? 1 : .55); }); return a; };
@@ -123,7 +123,7 @@ const KINDS = {
     ctx.strokeStyle = rgba(GOLD, hit ? .7 : .25); ctx.setLineDash([3, 5]); ctx.strokeRect(win - w * .08, h * .12, w * .16, h * .76); ctx.setLineDash([]);
     const fs = Math.max(10, Math.min(13, w / 60)); ctx.font = `${fs}px "Geist Mono", ui-monospace, monospace`; ctx.textBaseline = 'middle';
     ctx.fillStyle = rgba(INK, .45); ctx.fillText('listening · 1 s window', w * .04, h * .1);
-    if (hit) { ctx.fillStyle = rgba(GOLD, .95); ctx.fillText('wake word  ✓  120 ms', win - w * .08, h * .93); ctx.fillStyle = rgba(RED, .9); ctx.beginPath(); ctx.arc(w * .955, h * .1, 4, 0, 6.283); ctx.fill(); }
+    if (hit) { ctx.fillStyle = rgba(GOLD, .95); ctx.fillText('word recognized  ✓  120 ms', win - w * .08, h * .93); ctx.fillStyle = rgba(RED, .9); ctx.beginPath(); ctx.arc(w * .955, h * .1, 4, 0, 6.283); ctx.fill(); }
   },
   bars(ctx, w, h, t) { // BoilerPark
     const G = [['Garage A', .82], ['Garage B', .46], ['Garage C', .97]], fs = Math.max(10, Math.min(13, w / 62));

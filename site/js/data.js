@@ -38,7 +38,7 @@ export const PROJECTS = [
     line: "A mechanical horse for children who can't safely ride a real one.", stat: ['~2%', "from a real horse's movement"],
     stats: [['~2%', "from a real horse's movement"]], sections: [
       ['The problem', "Children with conditions like cerebral palsy or muscular dystrophy can struggle to sit up and hold their balance. Riding a horse is used as therapy, because its movement exercises their back and core. But a real horse can scare them, and a fall is dangerous."],
-      ['What it does', "It's a mechanical horse that gives them the same movement, without the risk of a real one."],
+      ['What it does', "It moves the way a real horse does, so they get the same exercise without the risk."],
       ['How it works', "Our EPICS team built the horse, and I wrote the code that moves it. It takes data points from a real horse's movement and turns them into commands for the linear actuators under its back."],
       ['The hardest part', "Getting it close enough. The old code was way off, and mine got within about 2% of a real horse's movement. The first time I watched it match one, from code I wrote, I thought, \u201cwow, I built that.\u201d"],
     ] },
@@ -71,19 +71,19 @@ export const PROJECTS = [
     line: "This site, built to show what I can make when nobody hands me a spec.",
     sections: [
       ['Why I built it', "I made my first portfolio in summer 2025. I still like parts of it, but it had become dated, and I had a lot of ideas I'd never used. Client projects rarely need glitz, glamour and wonder, so I built a place for them."],
-      ['What it does', "It shows what I can build. I wanted people to be awed from the moment they open it to the moment they read the final line."],
+      ['What it does', "I wanted people to be awed from the moment they open it to the moment they read the final line."],
       ['How it works', "It opens on Michelangelo's Creation of Adam. As you scroll, their fingers meet, a spark goes off, and the painting bursts into thousands of dots. Adam stays human, but God becomes a robot, my depiction of AI. The marble behind them changes with the time of day."],
       ['The hardest part', "The opening. The robot started as a 3D model and took about 13 tries, and turning both figures into dots without losing their shape was just as hard. I hope you enjoy it."],
     ] },
 ];
 export const EXPERIENCE = [
-  { id: 'snowball', tags: ['TFLite Micro', 'QAT', 'CMSIS-NN', 'Arm Cortex-M33'], line: "I train speech models that run on tiny chips, and got one from 492 ms down to 120. Building Sentiment Trader and my motion model on my own is what got me ready for it.", w: 3, s: 2026.58, e: 2026.98, org: 'Snowball Lab', role: 'Undergraduate Researcher', when: 'Aug 2026 – now', y: 2026, where: 'West Lafayette, IN',
+  { id: 'snowball', tags: ['TFLite Micro', 'QAT', 'CMSIS-NN', 'Arm Cortex-M33'], line: "I train speech models that run on tiny chips, and got one from 492 ms down to 120 without losing accuracy. Before joining, I'd built two models on my own: Sentiment Trader and a motion recognition model.", w: 3, s: 2026.58, e: 2026.98, org: 'Snowball Lab', role: 'Undergraduate Researcher', when: 'Aug 2026 – now', y: 2026, where: 'West Lafayette, IN',
     pts: ['Cut on-device latency 4.1x (492 → 120 ms) for a 30-keyword DS-CNN on an Arm Cortex-M33', 'Quantization-aware training closed a 54-point device-vs-PC confidence gap at under 0.5 points of accuracy'], link: 'kws' },
-  { id: 'virtusa', tags: ['Python', 'Agents', 'FastAPI', 'Next.js'], line: "I built DataFixer, my first real agentic software. It taught me to care about the quality of every line, and I already knew how to work with a client from KPMG and Stack.", w: 3, s: 2026.42, e: 2026.62, org: 'Virtusa', role: 'Software Engineer Intern', when: 'Jun – Aug 2026', y: 2026, where: 'San Jose, CA',
+  { id: 'virtusa', tags: ['Python', 'Agents', 'FastAPI', 'Next.js'], line: "I built DataFixer, a team of AI agents that cleans messy company data. It was my first real agentic software, and it taught me to care about the quality of every line. I worked directly with the client, as I had at KPMG and Stack.", w: 3, s: 2026.42, e: 2026.62, org: 'Virtusa', role: 'Software Engineer Intern', when: 'Jun – Aug 2026', y: 2026, where: 'San Jose, CA',
     pts: ['Built DataFixer: 15+ agents detect 14 error types and route fixes to auto-fix or human review', 'FastAPI service and Next.js review dashboard, 680+ tests on CI'], link: 'datafixer' },
   { id: 'stack', tags: ['Operations', 'Budgets', 'Client teams'], line: "I was one of the founding project leads, because I loved the idea of students getting real software experience. Now I run the club's operations, and I've led client teams of my own.", w: 2, s: 2026.33, e: 2026.98, org: 'Stack SWE Club', role: 'VP of Operations', when: 'May 2026 – now', y: 2026, where: 'West Lafayette, IN',
     pts: ['Run operations for an 80+ member club: budget, funding, room bookings, recruiting', 'Project lead on client teams; shipped a production CRM for a realtor'], link: 'agent' },
-  { id: 'kpmg', tags: ['MongoDB', 'Express', 'React', 'Node', 'AWS'], line: "My first project from start to finish: a community platform with 99.2% uptime in its pilot. I worked directly with the client and the designer, and guided another intern. The React I learned at Jio got me through it.", w: 1, s: 2025.33, e: 2025.70, org: 'KPMG', role: 'Full Stack Intern', when: 'May – Sep 2025', y: 2025, where: '',
+  { id: 'kpmg', tags: ['MongoDB', 'Express', 'React', 'Node', 'AWS'], line: "My first project from start to finish: a community platform with 99.2% uptime in its pilot. I worked directly with the client and the designer, and guided another intern. I built it in React, which I'd learned at Jio.", w: 1, s: 2025.33, e: 2025.70, org: 'KPMG', role: 'Full Stack Intern', when: 'May – Sep 2025', y: 2025, where: '',
     pts: ['Invite-only community platform on MERN with role-based auth and secure uploads', 'Docker + AWS, 99.2% uptime in the pilot'] },
   { id: 'jio', tags: ['.NET', 'Next.js'], line: "My first real internship. I learned web development from the basics, then moved an old .NET app to Next.js and made it load 50% faster.", w: 1, s: 2024.33, e: 2024.62, org: 'Jio', role: 'Software Engineer Intern', when: 'May – Aug 2024', y: 2024, where: '',
     pts: ['Moved a .NET app to Next.js, 50% faster'] },
