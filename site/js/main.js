@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, OutputPass } from 'three';
 import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, partFrag, finalShader } from './shaders.js';
 
-{
+// the page's inline guard gave up waiting for this script and showed the still: leave it be
+if (!window.__heroGaveUp) {
+  window.__heroUp = true;
   const $ = (s) => document.querySelector(s);
   const canvas = $('#gl');
   const hero = $('#hero');
@@ -55,8 +57,10 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
     if (!pst.src.endsWith(src)) pst.src = src;
   };
   let fellBack = false;
+  const dl = new AbortController();   // a fallback stops the downloads, so a visitor on a slow link isn't billed for files nobody will see
   const fallback = (err, why) => {
     if (fellBack) return; fellBack = true;
+    dl.abort();
     if (err) console.warn('[hero] falling back to poster:', err);
     document.documentElement.dataset.heroFail = why || 'error';
     showStill('open');
@@ -67,14 +71,15 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
   };
 
   async function loadAssets() {
-    const meta = await (await fetch('assets/meta.json')).json();
+    const meta = await (await fetch('assets/meta.json', { signal: dl.signal })).json();
     const names = ['wall', 'adam', 'adam_geo', 'god', 'god_geo'];
     // AVIF 4:4:4: lossy WebP showed 8 px blocks under the moving light
     const files = names.map((n) => n + `_${tier}.` + (n === 'wall' ? 'avif' : 'webp'));
-    const total = files.reduce((s, f) => s + (meta.bytes?.[f] || 150000), 0);
+    const PNGS = ['adam_dot_cloud.png', 'god_dot.png', 'god_neb.png'];
+    const total = [...files, ...PNGS].reduce((s, f) => s + (meta.bytes?.[f] || 150000), 0);
     let got = 0;
     const blobs = await Promise.all(files.map(async (f) => {
-      const res = await fetch('assets/' + f);
+      const res = await fetch('assets/' + f, { signal: dl.signal });
       if (!res.ok) throw new Error('missing ' + f);
       if (!res.body || !res.body.getReader) { const b = await res.blob(); got += b.size; setLoad(got / total); return b; }
       const reader = res.body.getReader();
@@ -96,9 +101,8 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
       return img;
     }));
     const [wall, adam, adamGeo, god, godGeo] = imgs;
-    const ld = (f) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = 'assets/' + f; });
-    const qs = new URLSearchParams(location.search);
-    const [adamDot, godDot, godNeb] = await Promise.all([ld('adam_dot_cloud.png'), ld('god_dot.png'), ld('god_neb.png')]);
+    const ld = (f) => new Promise((ok) => { const im = new Image(); im.onload = () => { got += meta.bytes?.[f] || 150000; setLoad(got / total); ok(im); }; im.onerror = () => ok(null); im.src = 'assets/' + f; });
+    const [adamDot, godDot, godNeb] = await Promise.all(PNGS.map(ld));
     return { meta, wall, adam, adamGeo, god, godGeo, adamDot, godDot, godNeb };
   }
 
@@ -110,16 +114,26 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
     if (!renderer.capabilities.isWebGL2) { fallback('WebGL2 unavailable', 'no-webgl'); return; }
 
     // a stalled download must not leave the loading screen up forever: no progress for 10 s, or 25 s in all, shows the still painting
-    const tLoad = performance.now();
-    const watch = setInterval(() => { const n = performance.now(); if (n - lastLoad > 10000 || n - tLoad > 25000) { clearInterval(watch); fallback('loading stalled', 'slow-load'); } }, 1000);
+    // only time with the tab on screen counts: phones pause a background tab's downloads
+    let shown = 0, tick0 = performance.now();
+    const onVis = () => { if (!document.hidden) lastLoad = tick0 = performance.now(); };
+    document.addEventListener('visibilitychange', onVis);
+    const watch = setInterval(() => {
+      const n = performance.now();
+      if (document.hidden) { lastLoad = tick0 = n; return; }
+      shown += n - tick0; tick0 = n;
+      if (n - lastLoad > 10000 || shown > 25000) { clearInterval(watch); fallback('loading stalled', 'slow-load'); }
+    }, 1000);
     let A;
-    try { A = await loadAssets(); } catch (e) { clearInterval(watch); fallback(e, 'load-error'); return; }
-    clearInterval(watch);
+    try { A = await loadAssets(); } catch (e) { clearInterval(watch); if (!fellBack) fallback(e, 'load-error'); return; }
+    clearInterval(watch); document.removeEventListener('visibilitychange', onVis);
     if (fellBack) { renderer.dispose(); return; }
     setLoad(1);
     // phones can take the 3D context away (app switch, low memory): show the still painting until it comes back
-    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); showStill(st.ps < T_TOUCH + 0.1 ? 'open' : 'dots'); document.documentElement.classList.toggle('gl-late', st.exS > 0.5); document.documentElement.classList.add('gl-lost'); document.documentElement.dataset.heroFail = 'gl-lost'; });
-    canvas.addEventListener('webglcontextrestored', () => { document.documentElement.classList.remove('gl-lost'); document.documentElement.dataset.heroFail = 'gl-lost-back'; needsStatic = true; });
+    let glLost = false;
+    const lostStill = () => { showStill(st.ps < T_TOUCH + 0.1 ? 'open' : 'dots'); document.documentElement.classList.toggle('gl-late', st.exS > 0.5 || exitP() > 0); };
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); glLost = true; lostStill(); document.documentElement.classList.add('gl-lost'); dispatchEvent(new Event('hero:gl-lost')); });
+    canvas.addEventListener('webglcontextrestored', () => { glLost = false; document.documentElement.classList.remove('gl-lost'); needsStatic = true; });
 
     let curDpr = Math.min(devicePixelRatio || 1, Q.dpr);
     renderer.setPixelRatio(curDpr);
@@ -389,7 +403,9 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
       wallMat.uniforms.uDpr.value = curDpr;
       wallMat.uniforms.uRes.value.set(W, H);
       partMat.uniforms.uScale.value = (HS * curDpr) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
-      if (reduced) needsStatic = true;
+      needsStatic = true;   // resizing clears the canvas; draw again even if the loop is resting past the opening
+      // a rotation reflows the tall opening; someone already past it must not land back inside it
+      if (frozen) requestAnimationFrame(() => { if (exitP() < 1) { const r = hero.getBoundingClientRect(); scrollTo(0, scrollY + r.top + r.height - XP - HS); } });
     }
 
     // camera keyframes: centre (x, y) and visible width at the fingertips
@@ -451,7 +467,7 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
       const wipe = smooth(T_TOUCH + 0.05, 0.86, ps);
 
       if (!st.touched && q >= 0.999) {
-        st.touched = true;
+        st.touched = true; dispatchEvent(new Event('hero:touch'));
         if (now - st.sparkT > 900 && !reduced) { st.sparkT = now; burst(); }
       } else if (st.touched && q < 0.985) st.touched = false;
       const tau = dbgTau !== null && st.touched ? dbgTau : (now - st.sparkT) / 1000;
@@ -569,8 +585,9 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
     function loop(now) {
       requestAnimationFrame(loop);
       if (reduced && !needsStatic) return;
-      if (!visible || document.hidden || (frozen && exitP() >= 1)) { last = now; return; }
+      if (!visible || document.hidden || (frozen && exitP() >= 1 && !needsStatic)) { last = now; return; }
       update(now);
+      if (glLost) lostStill();   // the still follows the scroll: painting, dots, then nothing once the figures would have faded
       composer.render();
       if (!perf.t0) perf.t0 = now;
       if (!perf.low && now - perf.t0 > 2000) {
@@ -584,6 +601,7 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
       if (firstFrame) {
         firstFrame = false;
         loader.classList.add('done');
+        document.documentElement.dataset.saw3d = '1';
       }
     }
 

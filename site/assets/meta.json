@@ -38,5 +38,22 @@
    5780,
    3580
   ]
+ },
+ "bytes": {
+  "wall_d.avif": 56343,
+  "wall_d.webp": 97154,
+  "wall_m.avif": 25674,
+  "wall_m.webp": 39058,
+  "adam_d.webp": 145018,
+  "adam_m.webp": 91706,
+  "adam_geo_d.webp": 230180,
+  "adam_geo_m.webp": 125722,
+  "god_d.webp": 307748,
+  "god_m.webp": 78744,
+  "god_geo_d.webp": 331372,
+  "god_geo_m.webp": 187240,
+  "adam_dot_cloud.png": 12730,
+  "god_dot.png": 20894,
+  "god_neb.png": 2336
  }
 }

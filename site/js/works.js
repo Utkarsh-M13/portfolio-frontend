@@ -79,7 +79,7 @@ const EL = {
 const PHOTO = ['plain', 'toned'].find((v) => v === new URLSearchParams(location.search).get('photos')); // allow-listed: this value goes into HTML
 const cs = $('#cs'), panel = $('.panel', cs); let last = null;
 function openCS(id) {
-  const p = byId[id]; if (!p) return; const i = P.indexOf(p), prev = P[(i + P.length - 1) % P.length], next = P[(i + 1) % P.length];
+  const p = Object.hasOwn(byId, id) ? byId[id] : null; if (!p) return; const i = P.indexOf(p), prev = P[(i + P.length - 1) % P.length], next = P[(i + 1) % P.length];
   panel.innerHTML = `<div class="top"><span class="eyebrow">${p.n} · Case study</span><button class="x" type="button">Close</button></div><div class="cshero">${PHOTO && p.photo ? `<img class="csphoto ${PHOTO}" src="${p.photo}" alt="">` : viz(p.viz)}</div><div class="in">${p.draft ? `<div class="cstop"><div class="eyebrow cs-tech" style="color:var(--ink3)">${p.stack.map(esc).join(' · ')}</div></div><h3 id="csT">${esc(p.full || p.title)}</h3>${DRAFT}` : `<div class="cstop"><div class="eyebrow cs-tech" style="color:var(--ink3)">${(p.key || p.stack.slice(0, 4)).map(esc).join(' · ')}</div>${p.links ? `<p class="cslinks">${p.links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} <span aria-hidden="true">↗</span></a>`).join('')}</p>` : ''}</div><h3 id="csT">${esc(p.full || p.title)}</h3><p class="one">${esc(p.line)}</p>${p.stats ? statsHTML(p) : ''}<div class="tags" style="margin-bottom:22px">${p.stack.map((s) => `<span class="pill">${esc(s)}</span>`).join('')}</div>${p.sections.map(([h, t]) => `<div class="sec"><h5>${esc(h)}</h5><p>${esc(t)}</p></div>`).join('')}${p.stack.length ? `<div class="sec"><h5>Built with</h5><p class="bw">${p.stack.map(esc).join(' · ')}</p></div>` : ''}`}<div class="nav"><button data-go="${prev.id}">← ${esc(prev.title)}</button><button data-go="${next.id}">${esc(next.title)} →</button></div></div>`;
   panel.querySelectorAll('canvas[data-viz]').forEach((c) => mountViz(c, c.dataset.viz));
   panel.querySelector('.x').addEventListener('click', closeCS); panel.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => openCS(b.dataset.go)));
@@ -90,7 +90,7 @@ cs.inert = true;
 function closeCS() { cs.classList.remove('on'); cs.inert = true; document.documentElement.classList.remove('cs-open'); cs.setAttribute('aria-hidden', 'true'); last?.focus?.(); last = null; history.replaceState(null, '', location.pathname + location.search); }
 $('.scrim', cs).addEventListener('click', closeCS); addEventListener('keydown', (e) => { if (e.key === 'Escape' && cs.classList.contains('on')) closeCS(); });
 for (const [id, L] of [['#P', PL.obs2], ['#E', EL.timeline]]) { const root = $(id); root.innerHTML = L.html(); mountAll(root); L.after?.(); }
-if (byId[location.hash.slice(1)]) openCS(location.hash.slice(1));
+if (Object.hasOwn(byId, location.hash.slice(1))) openCS(location.hash.slice(1));
 
 { const nav = $('#topnav'), links = [...nav.querySelectorAll('a[data-s]')], secs = links.map((a) => document.getElementById(a.dataset.s));
   let tick = 0; const upd = () => { tick = 0; const P0 = secs[0].getBoundingClientRect().top; const past = P0 < innerHeight * 0.35;

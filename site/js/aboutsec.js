@@ -109,7 +109,11 @@ async function roadMap(cv) {
   window.__mapPan = (d) => { off += d; requestAnimationFrame(frame); };
 }
 // too heavy for phones; on desktop the 152 KB land file loads only once the map is close
-if (v !== 'a' && !matchMedia('(max-width: 700px)').matches) { const road = $('#road'); const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { io.disconnect(); roadMap(road); } }, { rootMargin: '1000px 0px' }); io.observe(road); }
+// each map is set up when it first becomes the visible one (a rotation or resize can switch them)
+const narrow = matchMedia('(max-width: 700px)');
+let deskMap = false;
+const wantDesk = () => { if (deskMap || v === 'a' || narrow.matches) return; deskMap = true; const road = $('#road'); const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { io.disconnect(); roadMap(road); } }, { rootMargin: '1000px 0px' }); io.observe(road); };
+wantDesk(); narrow.addEventListener('change', wantDesk);
 
 // phones: one city at a time; a tap flies the view along the gold line to the next stop
 async function roadPhone(root) {
@@ -153,7 +157,9 @@ async function roadPhone(root) {
   // one flight by itself, so people see that it moves
   if (!reduced) new IntersectionObserver((es, io) => { if (es[0].isIntersecting) { io.disconnect(); setTimeout(() => { if (!played) go(1); }, 700); } }, { threshold: 0.6 }).observe(stage);
 }
-if (matchMedia('(max-width: 700px)').matches) { const rm = $('.roadm'); const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { io.disconnect(); roadPhone(rm); } }, { rootMargin: '800px 0px' }); io.observe(rm); }
+let phoneMap = false;
+const wantPhone = () => { if (phoneMap || !narrow.matches) return; phoneMap = true; const rm = $('.roadm'); const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { io.disconnect(); roadPhone(rm); } }, { rootMargin: '800px 0px' }); io.observe(rm); };
+wantPhone(); narrow.addEventListener('change', wantPhone);
 
 
 

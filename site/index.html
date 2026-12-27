@@ -99,6 +99,26 @@ html.past .corner{opacity:0;pointer-events:none}
 @media (max-width:700px){#final .fbp{padding:0 4px 26px}#final .fbp textarea,#final .fbp input{font-size:16px}#final .fbp .row2{flex-direction:column;align-items:stretch;gap:18px}#final .fbp .send{min-height:48px}}
 @media (max-width:860px) and (prefers-reduced-motion:no-preference){html:not(.no-webgl){--px:max(240px,calc(940px - 100svh))}html:not(.no-webgl) .hero{height:calc(600vh + var(--px))}html:not(.no-webgl) .lift{height:calc(100% - 100svh - var(--px))}html:not(.no-webgl) #P{margin-top:calc(-100svh - var(--px))}#P .o2::before{height:90px}}</style>
 <script src="js/visit.js" defer></script>
+<script>
+// if the 3D script itself never arrives (slow link, blocked file), show the still painting instead of a "0" forever
+(() => {
+  let shown = 0, t = performance.now();
+  const give = () => {
+    if (window.__heroUp || window.__heroGaveUp) return;
+    window.__heroGaveUp = true;
+    const r = document.documentElement, q = (s) => document.querySelector(s);
+    r.dataset.heroFail = 'script-fail'; r.classList.add('no-webgl', 'mark-short');
+    if (q('.poster')) q('.poster').src = 'assets/poster_open_' + (innerWidth < innerHeight ? 'm' : 'd') + '.webp';
+    if (q('#loader')) q('#loader').classList.add('done');
+    if (q('#intro')) q('#intro').classList.add('in', 'hint');
+    if (q('#cue')) q('#cue').classList.add('out');
+  };
+  window.__heroGiveUp = give;
+  // time with the tab on screen only, like the main watchdog
+  const iv = setInterval(() => { const n = performance.now(); if (!document.hidden) shown += n - t; t = n; if (window.__heroUp) clearInterval(iv); else if (shown > 15000) { clearInterval(iv); give(); } }, 1000);
+})();
+</script>
+<noscript><style>.loader { display: none; }</style></noscript>
 </head>
 <body>
 <nav class="topnav" id="topnav" aria-label="Sections"><a href="#P" data-s="P">Projects</a><a href="#E" data-s="E">Experience</a><a href="#about" data-s="about">About</a><a href="#final" data-s="final">Contact</a><a href="resume.html" class="rs">Résumé</a></nav>
@@ -216,7 +236,7 @@ html.past .corner{opacity:0;pointer-events:none}
 <div class="float" id="float" aria-hidden="true"><canvas class="viz" id="floatc"></canvas></div>
 <div class="cs" id="cs" aria-hidden="true"><div class="scrim"></div><div class="panel" role="dialog" aria-modal="true" aria-labelledby="csT"></div></div>
 
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js" onerror="window.__heroGiveUp && window.__heroGiveUp()"></script>
 <script type="module" src="js/works.js"></script>
 <script type="module" src="js/aboutsec.js"></script>
 <script type="module" src="js/feedback.js"></script>

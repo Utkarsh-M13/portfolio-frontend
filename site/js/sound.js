@@ -16,7 +16,11 @@ document.body.appendChild(hint);
 
 let want = true;
 try { want = localStorage.getItem(KEY) !== '0'; } catch (e) { /* private mode */ }
-let ctx = null, A = null;
+let ctx = null, A = null, ticking = false;
+// the opening's voices only exist on the home page; elsewhere they'd run silent for nothing
+const HERO = !!document.getElementById('hero');
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const kick = () => { if (!ticking && ctx) { ticking = true; requestAnimationFrame(tick); } };
 
 function show() {
   btn.setAttribute('aria-pressed', String(want));
@@ -36,26 +40,31 @@ btn.addEventListener('click', () => {
   if (want) start(); else if (A) { A.master.gain.setTargetAtTime(0, ctx.currentTime, 0.12); setTimeout(() => { if (!want) ctx.suspend(); }, 700); }
 });
 // "on" starts at the first gesture anywhere, except on the button itself, where the click means "off"
-const first = (e) => { if (want && !(e.target.closest && e.target.closest('.snd'))) start(); };
+const first = (e) => {
+  if (!want || (e.target.closest && e.target.closest('.snd'))) return;
+  // iOS: the touchend that ends a swipe isn't permission to play, and a context made then can stay silent
+  if (IOS && navigator.userActivation && !navigator.userActivation.isActive) return;
+  start();
+};
 // only the events every browser (iOS included) treats as permission to play
 for (const ev of ['touchend', 'click', 'keydown']) addEventListener(ev, first, { passive: true });
 // try right away too: browsers that already trust the site (a visitor who clicked here before) let it play at once.
 // Not on iPhones and iPads: they never allow it, and a context made before the first tap can stay silent there
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-if (want && !IOS) start();
-document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (want) ctx.resume(); });
+if (want && !IOS && !document.hidden) start();
+document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (want) ctx.resume().then(kick, () => {}); });
 
 function start() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ctx = new AC();
-    ctx.addEventListener('statechange', waiting);
+    ctx.addEventListener('statechange', () => { waiting(); if (ctx.state === 'running') kick(); });
     A = build();
-    requestAnimationFrame(tick);
+    kick();
   }
   if (ctx.state !== 'running') {
-    ctx.resume().then(waiting, () => {});
+    ctx.resume().then(() => { waiting(); kick(); }, () => {});
     // a silent blip inside the tap is what finally unlocks output on iOS
     const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(0);
   }
@@ -88,24 +97,26 @@ function build() {
 
   // 1. air: an open D chord that brightens and swells as the hands close in
   const padLP = ctx.createBiquadFilter(); padLP.type = 'lowpass'; padLP.frequency.value = 500; padLP.Q.value = 0.4;
-  const pad = ctx.createGain(); pad.gain.value = 0; padLP.connect(pad).connect(heroBus);
+  const pad = ctx.createGain(); pad.gain.value = 0;
+  const padBr = ctx.createGain(); padBr.gain.value = 1; padLP.connect(pad).connect(padBr).connect(heroBus);
   for (const [f, a] of [[73.42, 0.5], [146.83, 0.7], [220, 0.55], [329.63, 0.35], [440, 0.18]]) {
     for (const cents of [-5, 5]) {
       const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = cents;
-      const g = ctx.createGain(); g.gain.value = a * 0.5; o.connect(g).connect(padLP); o.start();
+      const g = ctx.createGain(); g.gain.value = a * 0.5; o.connect(g).connect(padLP); if (HERO) o.start();
     }
   }
-  const breath = ctx.createOscillator(); breath.frequency.value = 0.09; const bd = ctx.createGain(); bd.gain.value = 0.012;
-  breath.connect(bd).connect(pad.gain); breath.start();
+  // the pad breathes: a slow swing of its level (multiplied, so a silent pad stays silent)
+  const breath = ctx.createOscillator(); breath.frequency.value = 0.09; const bd = ctx.createGain(); bd.gain.value = 0.2;
+  breath.connect(bd).connect(padBr.gain); if (HERO) breath.start();
   const air = ctx.createBufferSource(); air.buffer = noise; air.loop = true;
   const airBP = ctx.createBiquadFilter(); airBP.type = 'bandpass'; airBP.frequency.value = 1400; airBP.Q.value = 0.6;
-  const airG = ctx.createGain(); airG.gain.value = 0; air.connect(airBP).connect(airG).connect(heroBus); air.start();
+  const airG = ctx.createGain(); airG.gain.value = 0; air.connect(airBP).connect(airG).connect(heroBus); if (HERO) air.start();
 
   // 2. the machine: a low hum that grows under the robot
   const humLP = ctx.createBiquadFilter(); humLP.type = 'lowpass'; humLP.frequency.value = 170; humLP.Q.value = 5;
   const hum = ctx.createGain(); hum.gain.value = 0; humLP.connect(hum).connect(heroBus);
-  for (const [f, t] of [[55, 'sawtooth'], [55.35, 'sawtooth'], [110, 'sine']]) { const o = ctx.createOscillator(); o.type = t; o.frequency.value = f; const g = ctx.createGain(); g.gain.value = t === 'sine' ? 0.5 : 0.35; o.connect(g).connect(humLP); o.start(); }
-  const wob = ctx.createOscillator(); wob.frequency.value = 0.13; const wd = ctx.createGain(); wd.gain.value = 45; wob.connect(wd).connect(humLP.frequency); wob.start();
+  for (const [f, t] of [[55, 'sawtooth'], [55.35, 'sawtooth'], [110, 'sine']]) { const o = ctx.createOscillator(); o.type = t; o.frequency.value = f; const g = ctx.createGain(); g.gain.value = t === 'sine' ? 0.5 : 0.35; o.connect(g).connect(humLP); if (HERO) o.start(); }
+  const wob = ctx.createOscillator(); wob.frequency.value = 0.13; const wd = ctx.createGain(); wd.gain.value = 45; wob.connect(wd).connect(humLP.frequency); if (HERO) wob.start();
 
   // everything outside the opening shares one quiet bus
   const fx = ctx.createGain(); fx.gain.value = 1; send(fx, 1, 0.7);
@@ -120,17 +131,17 @@ function build() {
   const voiceIn = ctx.createBiquadFilter(); voiceIn.type = 'lowpass'; voiceIn.frequency.value = 3200;
   for (const bp of vowel) voiceIn.connect(bp);
   const breathN = ctx.createBufferSource(); breathN.buffer = noise; breathN.loop = true;
-  const bn = ctx.createGain(); bn.gain.value = 0.05; breathN.connect(bn).connect(voiceIn); breathN.start();
+  const bn = ctx.createGain(); bn.gain.value = 0.05; breathN.connect(bn).connect(voiceIn); if (HERO) breathN.start();
   const voices = [];
   for (let v = 0; v < 4; v++) {
     const vg = ctx.createGain(); vg.gain.value = 0.6;
     const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
     if (pan) { pan.pan.value = [-0.55, 0.35, -0.2, 0.6][v]; vg.connect(pan).connect(voiceIn); } else vg.connect(voiceIn);
-    const vib = ctx.createOscillator(); vib.frequency.value = 4.6 + v * 0.37; const vd = ctx.createGain(); vd.gain.value = 7; vib.connect(vd); vib.start();
+    const vib = ctx.createOscillator(); vib.frequency.value = 4.6 + v * 0.37; const vd = ctx.createGain(); vd.gain.value = 7; vib.connect(vd); if (HERO) vib.start();
     const oscs = [];
     for (const c of [-8, 0, 7]) {
       const o = ctx.createOscillator(); o.type = 'sawtooth'; o.detune.value = c; vd.connect(o.detune);
-      const g = ctx.createGain(); g.gain.value = 0.33; o.connect(g).connect(vg); o.start(); oscs.push(o);
+      const g = ctx.createGain(); g.gain.value = 0.33; o.connect(g).connect(vg); if (HERO) o.start(); oscs.push(o);
     }
     voices.push({ vg, oscs });
   }
@@ -242,11 +253,12 @@ function sing(t, q, ex) {
 
 // ---------- following the opening ----------
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-let lastPs = 0, lastT = 0, touched = false, nextGrain = 0;
+let lastPs = 0, lastT = 0, touched = false, lastOh = -1e9, nextGrain = 0;
 function tick(now) {
+  // runs only while sound plays; a suspended context stops it and 'running' starts it again
+  if (!A || ctx.state !== 'running') { ticking = false; return; }
   requestAnimationFrame(tick);
-  if (root.classList.contains('snd-wait') && ctx.state === 'running') waiting();
-  if (!A || ctx.state !== 'running') return;
+  if (root.classList.contains('snd-wait')) waiting();
   const h = window.__heroSt, t = ctx.currentTime;
   if (!h) return;
   const T = h.tTouch || 0.46, ps = h.ps, ex = h.exit || 0;
@@ -261,8 +273,9 @@ function tick(now) {
   sing(t, q, ex);
 
   // the choir sings "oh" and the bell rings, once each time the fingers meet
-  if (!touched && q >= 0.999) { touched = true; ohh(t + 0.01, 0.1); bell(t + 0.01, 587.33, 0.12); }
-  else if (touched && q < 0.985) touched = false;
+  // (a scroll wobbling at the touch must not restack it: re-arm only well back, and at most every 1.5 s)
+  if (!touched && q >= 0.999) { touched = true; if (t - lastOh > 1.5 && !REDUCED) { lastOh = t; ohh(t + 0.01, 0.1); bell(t + 0.01, 587.33, 0.12); } }
+  else if (touched && q < 0.9) touched = false;
 
   // the painting crackles as it burns into dots, faster when the scroll is faster
   const burning = ps > T + 0.04 && ps < 0.9;

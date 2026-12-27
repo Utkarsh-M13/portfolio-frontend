@@ -17,3 +17,5 @@ html.snd-wait .sndhint { opacity: 1; transform: none; transition-delay: 1.2s; }
 @media (max-width: 700px) { .sndhint { right: 60px; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); font-size: 12px; } }
 /* phones: the hint waits until "Scroll to bring them together" has gone, and leaves before the name arrives */
 @media (max-width: 700px) { html.snd-wait:has(.cue:not(.out)) .sndhint, html.snd-wait:has(.intro.in) .sndhint, html.snd-wait:not(:has(.cue)) .sndhint { opacity: 0; transition-delay: 0s; } }
+/* small phones: the open feedback form runs under the button, so a tap meant for Send would turn sound off */
+@media (max-width: 700px) { html:has(#fb.on) .snd { opacity: 0; pointer-events: none; } }
