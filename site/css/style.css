@@ -41,7 +41,7 @@ a { color: inherit; }
 .bar { position: fixed; z-index: 29; top: 22px; left: 22px; mix-blend-mode: difference; color: #fff; pointer-events: none; }
 .mark { font: italic 400 26px/1 var(--serif); letter-spacing: 0.01em; }
 
-.hero { position: relative; height: 600vh; }
+.hero { position: relative; height: 500vh; }
 .stage {
   position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden;   /* lvh: no gap under it when the phone's browser bars slide away */
   background: #d9d0bd;
@@ -138,7 +138,7 @@ a { color: inherit; }
 .work p { margin: 0; color: var(--ink-2); }
 
 @media (max-width: 700px) {
-  .hero { height: 600vh; }
+  .hero { height: 500vh; }
   .name { flex-direction: column; align-items: center; font-size: clamp(54px, 17vw, 84px); }
   .intro { bottom: 7vh; }
   .tag { margin-top: 16px; max-width: 30ch; }

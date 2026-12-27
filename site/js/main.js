@@ -414,7 +414,7 @@ if (!window.__heroGaveUp) {
     const tanHalf = () => Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const fitDist = (w, hMin) => Math.max(w / 2 / (tanHalf() * camera.aspect), hMin / 2 / tanHalf());
 
-    const st = { ps: reduced ? 1 : 0, touched: false, sparkT: -1e9, sustain: reduced ? 1 : 0, mx: 0, my: 0, sx: 0, sy: 0, t0: 0, exS: 0, fadeT: 0, view: -1 };
+    const st = { ps: reduced ? 1 : 0, touched: false, sparkT: -1e9, sustain: reduced ? 1 : 0, mx: 0, my: 0, sx: 0, sy: 0, t0: 0, exS: 0, fadeT: 0, view: -1, auto: 0, lastR: 0 };
     window.__heroSt = st;   // read by sound.js
     addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse') return;
@@ -423,13 +423,26 @@ if (!window.__heroGaveUp) {
       st.my = (e.clientY / innerHeight) * 2 - 1;
     }, { passive: true });
 
-    const progress = () => {
+    const scrollR = () => {
       const r = hero.getBoundingClientRect();
       const total = r.height - XP - 2 * HS;       // the last screen hands off to Projects
-      return total > 0 ? mapPS(clamp(-r.top / total)) : 1;
+      return total > 0 ? clamp(-r.top / total) : 1;
     };
-    // scroll-driven only, no timers, so the page and the animation never drift apart
-    function mapPS(r) { const PS_KNOTS = [[0, 0], [0.375, T_TOUCH], [0.925, 0.9], [1, 1]]; for (let i = 1; i < PS_KNOTS.length; i++) { const [r0, p0] = PS_KNOTS[i - 1], [r1, p1] = PS_KNOTS[i]; if (r <= r1) return p0 + (p1 - p0) * (r - r0) / (r1 - r0); } return 1; }
+    // The visitor scrolls the hands together (first half). After the touch the scene plays on its own
+    // in about AUTO_S seconds, so a fast scroller still sees it and the name lands; the rest of the
+    // scroll is a pause on the name. Scrolling faster than the play just drives it from the scroll,
+    // so it always finishes before the name leaves; scrolling back up rewinds it with the scroll.
+    const R_TOUCH = 0.5, R_DONE = 0.62, AUTO_S = 2.2;
+    const scrollPS = (r) => (r < R_TOUCH ? T_TOUCH * r / R_TOUCH : T_TOUCH + (1 - T_TOUCH) * clamp((r - R_TOUCH) / (R_DONE - R_TOUCH)));
+    function targetPS() {
+      // its own clock (the frame clock is capped), so a slow phone still plays it in AUTO_S
+      const now = performance.now(), dt = Math.min(0.25, (now - (st.autoT || now)) / 1000); st.autoT = now;
+      const r = scrollR(), sc = scrollPS(r), up = r < st.lastR - 1e-4; st.lastR = r;
+      if (r < R_TOUCH) { st.auto = sc; return sc; }
+      if (up) st.auto = Math.min(st.auto, sc);
+      else st.auto = Math.min(1, Math.max(st.auto, T_TOUCH) + dt * (1 - T_TOUCH) / AUTO_S);
+      return Math.max(st.auto, up ? 0 : sc);
+    }
     const exitP = () => { const r = hero.getBoundingClientRect(); const total = r.height - XP - 2 * HS; return clamp((-r.top - total) / HS); };
     const credit = $('.credit');
     let frozen = false;
@@ -453,10 +466,10 @@ if (!window.__heroGaveUp) {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       const t = now / 1000;
       if (!reduced) {
-        let step = (progress() - st.ps) * (1 - Math.exp(-dt * 7));
+        let step = (targetPS() - st.ps) * (1 - Math.exp(-dt * 7));
         st.ps += step;
         // arriving by a link: show the end state, not a half-played scene
-        if (exitP() > 0.5) st.ps = 1;
+        if (exitP() > 0.5) st.ps = st.auto = 1;
       }
       const ps = st.ps;
 
