@@ -1,0 +1,19 @@
+/* sound switch: small round button, bottom right, everywhere on the page */
+.snd { position: fixed; z-index: 45; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 50%; color: #fff; background: rgba(14, 13, 12, 0.55); border: 1px solid rgba(255, 255, 255, 0.16); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); cursor: pointer; transition: background .3s, border-color .3s; -webkit-tap-highlight-color: transparent; }
+.snd:hover { background: rgba(14, 13, 12, 0.8); border-color: rgba(255, 255, 255, 0.32); }
+.snd:focus-visible { outline: 2px solid var(--gold, #d8b46a); outline-offset: 2px; }
+.snd svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.snd svg path:first-child { fill: currentColor; stroke: none; }
+.snd .w1, .snd .w2 { display: none; }
+html.snd-on .snd .w1, html.snd-on .snd .w2 { display: inline; }
+html.snd-on .snd .x { display: none; }
+html.snd-on .snd { border-color: rgba(216, 180, 106, 0.55); color: #f3e6c4; }
+@media (max-width: 700px) { .snd { right: 12px; bottom: calc(52px + env(safe-area-inset-bottom, 0px)); width: 40px; height: 40px; } }
+/* until the browser allows sound: a quiet hint beside the button */
+.sndhint { position: fixed; z-index: 45; right: 70px; bottom: calc(26px + env(safe-area-inset-bottom, 0px)); padding: 7px 12px; border-radius: 999px; font: 400 12.5px/1 var(--sans, system-ui); letter-spacing: .02em; color: rgba(244, 239, 230, 0.78); background: rgba(14, 13, 12, 0.55); border: 1px solid rgba(255, 255, 255, 0.12); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); pointer-events: none; opacity: 0; transform: translateX(6px); transition: opacity .5s, transform .5s; }
+.sndhint .t { display: none; }
+@media (pointer: coarse) { .sndhint .c { display: none; } .sndhint .t { display: inline; } }
+html.snd-wait .sndhint { opacity: 1; transform: none; transition-delay: 1.2s; }
+@media (max-width: 700px) { .sndhint { right: 60px; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); font-size: 12px; } }
+/* phones: the hint waits until "Scroll to bring them together" has gone, and leaves before the name arrives */
+@media (max-width: 700px) { html.snd-wait:has(.cue:not(.out)) .sndhint, html.snd-wait:has(.intro.in) .sndhint { opacity: 0; transition-delay: 0s; } }

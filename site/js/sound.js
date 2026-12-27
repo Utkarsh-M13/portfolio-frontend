@@ -7,6 +7,10 @@ btn.className = 'snd';
 btn.type = 'button';
 btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path class="w1" d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M18 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
 document.body.appendChild(btn);
+const hint = document.createElement('span');
+hint.className = 'sndhint'; hint.setAttribute('aria-hidden', 'true');
+hint.innerHTML = '<span class="c">Click anywhere for sound</span><span class="t">Tap anywhere for sound</span>';
+document.body.appendChild(hint);
 
 let want = true;
 try { want = localStorage.getItem(KEY) !== '0'; } catch (e) { /* private mode */ }
@@ -17,7 +21,10 @@ function show() {
   btn.setAttribute('aria-label', want ? 'Sound on' : 'Sound off');
   btn.title = want ? 'Sound on' : 'Sound off';
   root.classList.toggle('snd-on', want);
+  waiting();
 }
+// the hint shows while sound is wanted but the browser hasn't allowed it yet
+function waiting() { root.classList.toggle('snd-wait', want && !(ctx && ctx.state === 'running')); }
 show();
 
 btn.addEventListener('click', () => {
@@ -38,10 +45,11 @@ function start() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ctx = new AC();
+    ctx.addEventListener('statechange', waiting);
     A = build();
     requestAnimationFrame(tick);
   }
-  if (ctx.state !== 'running') ctx.resume();
+  if (ctx.state !== 'running') ctx.resume().then(waiting, () => {});
   A.master.gain.setTargetAtTime(1.3, ctx.currentTime, 0.4);
 }
 
@@ -147,6 +155,35 @@ function ohh(t0, amp) {
     for (const c of [-9, 0, 8]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = c; vd.connect(o.detune); o.connect(vg); o.start(t0 + i * 0.06); o.stop(end); }
   });
 }
+// a soft felt-piano pluck for small toggles: rising when something opens, falling when it closes
+function pluck(open) {
+  if (!A || ctx.state !== 'running') return;
+  const t0 = ctx.currentTime, fs = open ? [880, 1174.66] : [1174.66, 880];
+  fs.forEach((f, i) => {
+    const t = t0 + i * 0.07, o = ctx.createOscillator(), o2 = ctx.createOscillator(); o.frequency.value = f; o2.type = 'triangle'; o2.frequency.value = f * 2;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(3200, t); lp.frequency.exponentialRampToValueAtTime(900, t + 0.25);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.022, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+    const g2 = ctx.createGain(); g2.gain.value = 0.25; o2.connect(g2).connect(lp); o.connect(lp); lp.connect(g).connect(A.fx);
+    o.start(t); o2.start(t); o.stop(t + 0.35); o2.stop(t + 0.35);
+  });
+}
+// the coming-soon page: the choir hums a curious "mm-hm?", low then a little higher, with a breath of shimmer
+function hmm() {
+  const t0 = ctx.currentTime + 0.15, out = ctx.createGain(); out.gain.value = 0.07;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; lp.Q.value = 0.5;
+  const nasal = ctx.createBiquadFilter(); nasal.type = 'peaking'; nasal.frequency.value = 270; nasal.Q.value = 2; nasal.gain.value = 9;
+  lp.connect(nasal).connect(out).connect(A.fx);
+  [[220, 0, 0.42], [293.66, 0.5, 0.9]].forEach(([f, at, len]) => {
+    const t = t0 + at, env = ctx.createGain(); env.connect(lp);
+    env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(1, t + 0.08); env.gain.setTargetAtTime(0, t + len - 0.15, 0.12);
+    for (const [r, c, a] of [[1, -7, 0.5], [1, 6, 0.5], [0.5, 0, 0.35]]) {
+      const o = ctx.createOscillator(); o.type = 'sawtooth'; o.detune.value = c; const g = ctx.createGain(); g.gain.value = a;
+      o.frequency.setValueAtTime(f * r * (at ? 0.94 : 1), t); o.frequency.exponentialRampToValueAtTime(f * r, t + 0.18);   // the second note slides up, like a question
+      o.connect(g).connect(env); o.start(t); o.stop(t + len + 0.6);
+    }
+  });
+  for (let i = 0; i < 10; i++) grain(t0 + 0.5 + Math.random() * 0.7, 6000 + Math.random() * 4000, 0.012 * Math.random(), A.fx);
+}
 function grain(t0, freq, amp, out) {
   const s = ctx.createBufferSource(); s.buffer = A.noise;
   const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = 6;
@@ -199,6 +236,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 let lastPs = 0, lastT = 0, touched = false, nextGrain = 0;
 function tick(now) {
   requestAnimationFrame(tick);
+  if (root.classList.contains('snd-wait') && ctx.state === 'running') waiting();
   if (!A || ctx.state !== 'running') return;
   const h = window.__heroSt, t = ctx.currentTime;
   if (!h) return;
@@ -239,6 +277,19 @@ document.addEventListener('click', (e) => {
   const s = e.target.closest && e.target.closest('.o2s');
   if (s) { const f = SCALE[idx(s) % SCALE.length]; note(f, 0.06); note(f / 2, 0.035); }
 });
+// "More" on a job and the feedback row; their own handlers run first, so the new state is already set
+document.addEventListener('click', (e) => {
+  const t = e.target.closest && e.target.closest('.tlm .tg, #fb > .it');
+  if (!t) return;
+  if (t.matches('.tg')) pluck(t.getAttribute('aria-expanded') === 'true');
+  else if (!t.parentElement.classList.contains('done')) pluck(t.parentElement.classList.contains('on'));
+});
+// the coming-soon page hums once, if the browser lets the sound start within a few seconds of arriving
+if (new URLSearchParams(location.search).get('from') === 'next') {
+  const until = performance.now() + 4000;
+  const tryHum = () => { if (!want || performance.now() > until) return; if (ctx && ctx.state === 'running' && A) hmm(); else setTimeout(tryHum, 200); };
+  tryHum();
+}
 const cs = document.querySelector('.cs');
 if (cs) { let open = cs.classList.contains('on'); new MutationObserver(() => { const o = cs.classList.contains('on'); if (o !== open) { open = o; whoosh(o); } }).observe(cs, { attributes: true, attributeFilter: ['class'] }); }
 const fb = document.getElementById('fb');
