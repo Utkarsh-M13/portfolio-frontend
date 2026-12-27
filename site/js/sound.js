@@ -119,6 +119,16 @@ function build() {
 }
 
 // ---------- one-shots ----------
+function bell(t0, f0, amp) {
+  const parts = [[0.5, 0.35, 5.5], [1, 1, 4.5], [2.0, 0.45, 2.8], [2.76, 0.28, 2.0], [4.07, 0.16, 1.3], [5.43, 0.09, 0.9]];
+  for (const [r, a, d] of parts) {
+    const o = ctx.createOscillator(); o.frequency.value = f0 * r;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(a * amp, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+    o.connect(g).connect(A.heroBus); o.start(t0); o.stop(t0 + d + 0.05);
+  }
+  // a breath of glitter on top
+  for (let i = 0; i < 14; i++) grain(t0 + Math.random() * 0.5, 5000 + Math.random() * 5000, 0.025 * Math.random(), A.heroBus);
+}
 // the touch: the choir swells into one held "oh", a bright open D chord above the background voices
 function ohh(t0, amp) {
   const out = ctx.createGain(); out.gain.setValueAtTime(0, t0);
@@ -201,8 +211,8 @@ function tick(now) {
   A.hum.gain.setTargetAtTime(0.11 * smooth(0.7, 1, ps), t, 0.3);
   sing(t, q, ex);
 
-  // the choir sings "oh" once each time the fingers meet
-  if (!touched && q >= 0.999) { touched = true; ohh(t + 0.01, 0.1); }
+  // the choir sings "oh" and the bell rings, once each time the fingers meet
+  if (!touched && q >= 0.999) { touched = true; ohh(t + 0.01, 0.1); bell(t + 0.01, 587.33, 0.12); }
   else if (touched && q < 0.985) touched = false;
 
   // the painting crackles as it burns into dots, faster when the scroll is faster
