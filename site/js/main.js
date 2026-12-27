@@ -348,9 +348,11 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
     });
     composer.addPass(fin);
 
-    let W = 1, H = 1;
+    let W = 1, H = 1, XP = 0;
     function resize() {
       W = stage.clientWidth; H = stage.clientHeight;
+      // phones: Projects is taller than a screen, so the hero runs on by the difference to keep the stars behind all of it
+      XP = Math.max(0, -parseFloat(getComputedStyle(document.getElementById('P')).marginTop) - H);
       renderer.setSize(W, H, false);
       composer.setPixelRatio(curDpr);
       composer.setSize(W, H);
@@ -381,12 +383,12 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
 
     const progress = () => {
       const r = hero.getBoundingClientRect();
-      const total = r.height - 2 * H;       // the last screen hands off to Projects
+      const total = r.height - XP - 2 * H;       // the last screen hands off to Projects
       return total > 0 ? mapPS(clamp(-r.top / total)) : 1;
     };
     // scroll-driven only, no timers, so the page and the animation never drift apart
     function mapPS(r) { const PS_KNOTS = [[0, 0], [0.375, T_TOUCH], [0.925, 0.9], [1, 1]]; for (let i = 1; i < PS_KNOTS.length; i++) { const [r0, p0] = PS_KNOTS[i - 1], [r1, p1] = PS_KNOTS[i]; if (r <= r1) return p0 + (p1 - p0) * (r - r0) / (r1 - r0); } return 1; }
-    const exitP = () => { const r = hero.getBoundingClientRect(); const total = r.height - 2 * H; return clamp((-r.top - total) / H); };
+    const exitP = () => { const r = hero.getBoundingClientRect(); const total = r.height - XP - 2 * H; return clamp((-r.top - total) / H); };
     const credit = $('.credit');
     let frozen = false;
 
