@@ -68,6 +68,15 @@ html.past .corner{opacity:0;pointer-events:none}
 @media (max-width:860px){.o2lede{margin-top:8px;font-size:16px;max-width:32ch}}
 </style>
 <style>
+/* phones: case studies breathe, each section its own block; at most two stats */
+@media (max-width:860px){.cs .in{padding-top:34px}.cs .cs-tech{margin-bottom:12px}.cs h3{margin:16px 0 18px}.cs .one{margin:0 0 32px}
+.cs .stats{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:0 0 40px}.cs .stats div{max-width:none}.cs .stats>div:nth-child(n+3){display:none}
+.cs .sec{gap:12px;padding:36px 0 34px}.cs .nav{margin-top:40px}}
+/* phones: a taller sky so the stars spread out, star (not label) on the point, and a clear gap before Experience */
+@media (max-width:860px){#P .o2{height:max(940px,calc(100svh + 240px));min-height:0}
+#P .o2 .o2card{bottom:88px}
+#P .o2s{transform:translate(-50%,-18.5px)}#P .o2s.lead{transform:translate(-50%,-20.5px)}
+#P .o2::before{height:150px}}
 .tag span{text-wrap:balance}   /* no one-word last line on phones */
 #final .fbrow{border-bottom:1px solid var(--line)}
 #final .fbrow .it{border-bottom:0;width:100%}

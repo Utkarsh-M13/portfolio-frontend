@@ -22,7 +22,7 @@ const PL = {
       const sec = $('#o2'), svg = $('#o2svg'), cv = $('#o2bg'), C = $('#o2c');
       const stars = [...sec.querySelectorAll('.o2s')], reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const PD = { datafixer: [51, 25], kws: [83, 21], agent: [65, 41], boilerpark: [89, 52], crm: [55, 56], horse: [76, 59], trader: [47, 71], site: [62, 80], har: [79, 76] };
-      const PM = { datafixer: [20, 32], kws: [78, 31], agent: [50, 37.3], crm: [18, 43.6], boilerpark: [82, 42.7], horse: [52, 48.1], trader: [20, 56.2], har: [80, 56.2], site: [50, 61.2] };
+      const PM = { datafixer: [25, 31], kws: [70, 33.2], agent: [48, 37.6], crm: [15, 42.6], boilerpark: [85, 45], horse: [51, 49.4], trader: [24, 54.4], har: [76, 57.4], site: [48, 61.2] };
       let cur = null, w = 0, h = 0, POS2 = PD;
       // phones: fit the stars between the subtitle and the card, whatever the screen height
       let band = null; const Y0 = 31, Y1 = 61.2;
@@ -30,8 +30,13 @@ const PL = {
       const lay = () => { w = sec.clientWidth; h = sec.clientHeight; POS2 = matchMedia('(max-width: 860px)').matches ? PM : PD; /* matches the card's 860px breakpoint */
         // desktop: the card starts right under the subtitle, so heading, subtitle and project read as one column
         const ld = sec.querySelector('.o2lede'), lb = ld.getBoundingClientRect().bottom - sec.getBoundingClientRect().top; C.style.setProperty('--ct', Math.round(lb + Math.max(56, h * 0.07)) + 'px');
-        band = POS2 === PM ? [lb + 72, Math.max(170, h - 28 - 240 - 58 - (lb + 72))] : null; /* 240: a tall card, 58: the lowest name plus a gap above the card */ stars.forEach((s) => { const [x, y] = pt(s.dataset.id); s.style.left = x + 'px'; s.style.top = y + 'px'; });
-        svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.innerHTML = LINKS.map(([a, b]) => { const [x1, y1] = pt(a), [x2, y2] = pt(b), L = Math.hypot(x2 - x1, y2 - y1); return `<line data-a="${a}" data-b="${b}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke-dasharray:${L};stroke-dashoffset:${sec._drawn ? 0 : L}"/>`; }).join('');
+        band = POS2 === PM ? [lb + 72, Math.max(170, h - (parseFloat(getComputedStyle(C).bottom) || 28) - 240 - 58 - (lb + 72))] : null; /* 240: a tall card, 58: the lowest name plus a gap above the card */ stars.forEach((s) => { const [x, y] = pt(s.dataset.id); s.style.left = x + 'px'; s.style.top = y + 'px'; });
+        svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+        // phones: lines run star to star (not to the label's middle) and are masked out under every name
+        const ph = POS2 === PM, sr = sec.getBoundingClientRect();
+        const end = (a, b) => { let [x1, y1] = pt(a), [x2, y2] = pt(b); if (ph) { const d = Math.hypot(x2 - x1, y2 - y1) || 1, k = 11 / d; [x1, y1, x2, y2] = [x1 + (x2 - x1) * k, y1 + (y2 - y1) * k, x2 - (x2 - x1) * k, y2 - (y2 - y1) * k]; } return [x1, y1, x2, y2]; };
+        const mask = ph ? `<defs><mask id="o2m" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#fff"/>${stars.map((st) => { const q = st.querySelector('span').getBoundingClientRect(); return `<rect x="${q.left - sr.left - 5}" y="${q.top - sr.top - 4}" width="${q.width + 10}" height="${q.height + 8}" rx="4" fill="#000"/>`; }).join('')}</mask></defs>` : '';
+        svg.innerHTML = mask + `<g${ph ? ' mask="url(#o2m)"' : ''}>` + LINKS.map(([a, b]) => { const [x1, y1, x2, y2] = end(a, b), L = Math.hypot(x2 - x1, y2 - y1); return `<line data-a="${a}" data-b="${b}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke-dasharray:${L};stroke-dashoffset:${sec._drawn ? 0 : L}"/>`; }).join('') + '</g>';
         if (cur) hot(cur); };
       // drawn once; CSS fades the three layers, so nothing repaints per frame
       const layers = [cv, cv.cloneNode(), cv.cloneNode()]; layers.slice(1).forEach((c) => cv.after(c)); layers.forEach((c, i) => c.classList.add('o2l' + i));
@@ -47,12 +52,13 @@ const PL = {
         svg.querySelectorAll('line').forEach((l) => l.classList.toggle('hot', l.dataset.a === id || l.dataset.b === id)); };
       const show = (id) => { if (id === cur) return; cur = id; const p = byId[id]; hot(id); C.classList.remove('on');
         clearTimeout(C._t); C._t = setTimeout(() => { C.innerHTML = `<div class="rn">${p.n}</div><div class="k">${esc(p.kind)} · ${esc(p.date)}</div><h3>${esc(p.title)}</h3>${p.draft ? DRAFT : `<p>${esc(p.line)}</p>${p.stat ? `<div class="st"><b>${esc(p.stat[0])}</b><span>${esc(p.stat[1])}</span></div>` : ''}`}<button class="go" type="button">Open the case study →</button>`;
-          C.querySelector('.go').addEventListener('click', () => openCS(id)); C.classList.add('on'); }, C._shown ? 110 : 0); C._shown = true; };
+          C.querySelector('.go').addEventListener('click', () => openCS(id)); C.classList.add('on');
+          if (C._tap && POS2 === PM) { const t = C.querySelector('h3').getBoundingClientRect(); if (t.bottom > innerHeight - 8) scrollBy({ top: t.bottom - innerHeight + 96, behavior: 'smooth' }); } C._tap = false; }, C._shown ? 110 : 0); C._shown = true; };
       const hover = matchMedia('(hover:hover)').matches;
       // short delay so crossing other stars on the way to the card doesn't switch it
       stars.forEach((st) => { if (hover) { st.addEventListener('pointerenter', () => { clearTimeout(st._h); st._h = setTimeout(() => show(st.dataset.id), 140); }); st.addEventListener('pointerleave', () => clearTimeout(st._h)); }
         st.addEventListener('focus', () => show(st.dataset.id));
-        st.addEventListener('click', () => { clearTimeout(st._h); if (cur === st.dataset.id) openCS(cur); else show(st.dataset.id); }); });
+        st.addEventListener('click', () => { clearTimeout(st._h); C._tap = true; if (cur === st.dataset.id) openCS(cur); else show(st.dataset.id); }); });
       addEventListener('keydown', (e) => { if ($('#cs').classList.contains('on') || !vis) return; const i = P.findIndex((p) => p.id === cur); if (e.key === 'ArrowRight') show(P[(i + 1) % P.length].id); if (e.key === 'ArrowLeft') show(P[(i + P.length - 1) % P.length].id); });
       addEventListener('resize', () => { lay(); seed(); }); lay(); seed(); document.fonts?.ready.then(lay); draw(0); show(P[0].id);
     } },

@@ -53,9 +53,13 @@ const KINDS = {
       const n = Math.max(0, Math.min(txt.length, cyc - used)); used += txt.length + 18; if (cyc < used - txt.length - 18) break;
       const c = who === 'you' ? GREEN : who === 'check' ? RED : GOLD;
       ctx.fillStyle = rgba(c, .95); ctx.fillText(who.padEnd(6) + '›', x0, y);
-      ctx.fillStyle = rgba(INK, who === 'agent' ? .9 : .7); const tx = x0 + fs * 4.6;
-      ctx.fillText(txt.slice(0, n), tx, y);
-      if (n < txt.length && n > 0 && Math.sin(t * 9) > 0) { const cw = ctx.measureText(txt.slice(0, n)).width; ctx.fillRect(tx + cw + 2, y - fs * .5, fs * .55, fs); }
+      ctx.fillStyle = rgba(INK, who === 'agent' ? .9 : .7); const tx = x0 + fs * 4.6, maxw = w - tx - w * .04;
+      // wrap at word breaks when the line is wider than the canvas (phones)
+      const lines = []; { let cur = ''; for (const wd of txt.split(' ')) { const nx = cur ? cur + ' ' + wd : wd; if (cur && ctx.measureText(nx).width > maxw) { lines.push(cur + ' '); cur = wd; } else cur = nx; } lines.push(cur); }
+      let left = n, done = false;
+      for (let li = 0; li < lines.length; li++) { const part = lines[li].slice(0, Math.max(0, left)); left -= lines[li].length; ctx.fillText(part, tx, y);
+        if (!done && left < 0 && part.length > 0 && Math.sin(t * 9) > 0) { const cw = ctx.measureText(part).width; ctx.fillRect(tx + cw + 2, y - fs * .5, fs * .55, fs); }
+        if (left < 0) done = true; if (li < lines.length - 1 && left > 0) y += lh * .8; }
       y += lh; if (y > h - lh * .5) break;
     }
     ctx.fillStyle = rgba(RED, .9); ctx.beginPath(); ctx.arc(w * .93, h * .08, 4 + 1.5 * Math.sin(t * 3), 0, 6.283); ctx.fill();
@@ -74,7 +78,9 @@ const KINDS = {
     const T = 11, ct = t % T, scan = Math.min(1.08, ct / (T - 2.2)), fade = ct > T - 1 ? (T - ct) : Math.min(1, ct * 2);
     const fs = Math.max(9, Math.min(13, w / 62)), rh0 = Math.min(h / (base.length + 2), fs * 2.05), x0 = w * .04, cw = w * .92, y0 = h * .06;
     ctx.globalAlpha = fade; ctx.font = `${fs}px "Geist Mono", ui-monospace, monospace`; ctx.textBaseline = 'middle';
-    let cx = x0; ctx.fillStyle = rgba(GOLD, .9); for (const [n, f] of cols) { ctx.fillText(n.toUpperCase(), cx + 8, y0 + rh0 / 2); cx += cw * f; }
+    // phones: drop the email column so the rest don't collide (its fix still shows on desktop)
+    const use = w < 560 ? [0, 1, 3, 4, 5] : [0, 1, 2, 3, 4, 5], FR = w < 560 ? { 0: .12, 1: .25, 3: .24, 4: .2, 5: .19 } : null, fOf = (c) => (FR ? FR[c] : cols[c][1]);
+    let cx = x0; ctx.fillStyle = rgba(GOLD, .9); for (const c of use) { ctx.fillText(cols[c][0].toUpperCase(), cx + 8, y0 + rh0 / 2); cx += cw * fOf(c); }
     ctx.strokeStyle = rgba(INK, .14); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, y0 + rh0); ctx.lineTo(x0 + cw, y0 + rh0); ctx.stroke();
     let y = y0 + rh0; const scanY = y0 + rh0 + scan * rh0 * base.length;
     for (let r = 0; r < base.length; r++) {
@@ -84,8 +90,8 @@ const KINDS = {
       ctx.save(); ctx.beginPath(); ctx.rect(x0, y, cw, rh); ctx.clip(); ctx.globalAlpha = fade * Math.min(1, k * 1.4);
       const yc = y + rh0 / 2 - (rh0 - rh) / 2; cx = x0;
       if (r % 2) { ctx.fillStyle = 'rgba(255,255,255,.025)'; ctx.fillRect(x0, y, cw, rh); }
-      for (let c = 0; c < cols.length; c++) {
-        const key = r + ',' + c, f = cols[c][1]; let txt = base[r][c], col = rgba(INK, .62);
+      for (const c of use) {
+        const key = r + ',' + c, f = fOf(c); let txt = base[r][c], col = rgba(INK, .62);
         if (bad[key]) {
           if (pr < .5) { txt = bad[key]; col = rgba(INK, .62); }
           else if (pr < 1.7) { txt = bad[key]; col = rgba(RED, .95); }
@@ -173,10 +179,12 @@ const KINDS = {
     const st = ['New lead', 'Showing', 'Offer', 'Closed'], fs = Math.max(10, Math.min(13, w / 62));
     const fixed = [[['The Parks', 'Condo · 4th Ave'], ['L. Grant', '4 bd · Lake Dr']], [['J. Moore', 'Lot · Ridge Rd']], [['S. Khan', '2 bd · Elm Ct']], [['R. Diaz', 'Duplex · Pine']]];
     ctx.font = `${fs}px "Geist Mono", ui-monospace, monospace`; ctx.textBaseline = 'middle';
-    const pad = w * .03, colw = (w - pad * 5) / 4, cardh = Math.min(h * .17, fs * 4.4), gap = 10, top = h * .2;
+    // phones: names only (surnames), no address line, and the event line runs along the bottom
+    const nar = w < 560, pad = w * .03, colw = (w - pad * 5) / 4, cardh = nar ? Math.min(h * .13, fs * 2.8) : Math.min(h * .17, fs * 4.4), gap = 10, top = h * .2, ip = nar ? 8 : 12;
+    const fit = (str, max) => { if (ctx.measureText(str).width <= max) return str; while (str.length > 1 && ctx.measureText(str + '…').width > max) str = str.slice(0, -1); return str + '…'; };
     const card = (x, y, n, d, gold, a = 1) => { ctx.globalAlpha = a; ctx.fillStyle = gold ? 'rgba(216,180,106,.08)' : 'rgba(255,255,255,.035)'; ctx.strokeStyle = rgba(gold ? GOLD : INK, gold ? .7 : .18); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, colw, cardh, 6) : ctx.rect(x, y, colw, cardh); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = rgba(INK, .85); ctx.fillText(n, x + 12, y + cardh * .36); ctx.fillStyle = rgba(INK, .45); ctx.fillText(d, x + 12, y + cardh * .68); ctx.globalAlpha = 1; };
-    st.forEach((s, c) => { const x = pad + c * (colw + pad); ctx.fillStyle = rgba(c === 3 ? GOLD : INK, c === 3 ? .9 : .55); ctx.fillText(s.toUpperCase(), x, h * .1); ctx.strokeStyle = rgba(INK, .1); ctx.beginPath(); ctx.moveTo(x, h * .14); ctx.lineTo(x + colw, h * .14); ctx.stroke(); });
+      ctx.fillStyle = rgba(INK, .85); if (nar) ctx.fillText(fit(n.split(' ').pop(), colw - ip * 2), x + ip, y + cardh / 2); else { ctx.fillText(n, x + 12, y + cardh * .36); ctx.fillStyle = rgba(INK, .45); ctx.fillText(d, x + 12, y + cardh * .68); } ctx.globalAlpha = 1; };
+    st.forEach((s, c) => { const x = pad + c * (colw + pad); ctx.fillStyle = rgba(c === 3 ? GOLD : INK, c === 3 ? .9 : .55); ctx.fillText(nar ? fit(s.toUpperCase(), colw) : s.toUpperCase(), x, h * .1); ctx.strokeStyle = rgba(INK, .1); ctx.beginPath(); ctx.moveTo(x, h * .14); ctx.lineTo(x + colw, h * .14); ctx.stroke(); });
     fixed.forEach((list, c) => list.forEach(([n, d], r) => card(pad + c * (colw + pad), top + r * (cardh + gap), n, d, false)));
     const per = 2.4, L = per * 4 + 1.2, tt = t % L, stage = Math.min(3, Math.floor(tt / per)), ph = Math.min(1, (tt - stage * per) / .7), e = 1 - Math.pow(1 - ph, 3);
     const xOf = (c) => pad + c * (colw + pad), yOf = (c) => top + fixed[c].length * (cardh + gap);
@@ -184,7 +192,7 @@ const KINDS = {
     const a = stage === 0 ? Math.min(1, tt / .5) : tt > L - .6 ? (L - tt) / .6 : 1;
     card(x, y, 'M. Alvarez', '3 bd · Oak St', stage === 3 && ph > .6, a);
     const ev = ['12 MLS listings matched', 'Message sent to client', 'Offer form filled', 'Deal closed'][stage];
-    ctx.globalAlpha = a * Math.min(1, ph * 1.6); ctx.fillStyle = rgba(stage === 3 ? GOLD : INK, .7); ctx.fillText('› ' + ev, xOf(stage), y + cardh + 18); ctx.globalAlpha = 1;
+    ctx.globalAlpha = a * Math.min(1, ph * 1.6); ctx.fillStyle = rgba(stage === 3 ? GOLD : INK, .7); if (nar) ctx.fillText(fit('› ' + ev, w - pad * 2), pad, h * .9); else ctx.fillText('› ' + ev, xOf(stage), y + cardh + 18); ctx.globalAlpha = 1;
   },
 };
 export function mountViz(canvas, kind) {
