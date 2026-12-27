@@ -44,7 +44,7 @@ function portrait(cv) {
 portrait($('#me'));
 
 async function roadMap(cv) {
-  const D = await (await fetch('assets/about_land.json')).json(); const ctx = cv.getContext('2d'); let t0 = 0, vis = false;
+  const D = await (await fetch('assets/about_land.json')).json(); const ctx = cv.getContext('2d'); let t0 = 0, vis = false, arrived = 0;
   let off = D.start || 0, vel = 0, drag = null, moved = 0; const VIEW = D.view || 1;
   cv.style.cursor = 'grab'; cv.style.touchAction = 'pan-y';
   let geom = null;
@@ -66,6 +66,8 @@ async function roadMap(cv) {
       ctx.fillStyle = `rgba(216,180,106,${0.28 + 0.14 * tw})`; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 6.283); ctx.fill(); ctx.fillStyle = 'rgba(216,180,106,.08)'; ctx.beginPath(); ctx.arc(x, y, 6, 0, 6.283); ctx.fill(); }
     for (const k of shifts) for (const [n, u, q] of D.want || []) { const x = base(u) + k, y = Y(q); if (x < ox - 10 || x > ox + mw + 10) continue; ctx.strokeStyle = 'rgba(244,239,230,.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 6.283); ctx.stroke(); }
     const total = S.length - 1, prog = Math.min(total, t * 0.45);
+    // a soft note each time the gold line reaches a city (sound.js listens)
+    if (!reduced) { const k = Math.floor(prog + 1e-6); if (k > arrived) { arrived = k; if (k > 0) dispatchEvent(new CustomEvent('map:arrive', { detail: { k, last: k === total } })); } else if (k < arrived) arrived = k; }
     for (const s of shifts) for (let k = 0; k < total; k++) {
       const [, x0r, y0] = S[k], [, x1r, y1] = S[k + 1], x0 = x0r + s, x1 = x1r + s, mx = (x0 + x1) / 2, my = Math.min(y0, y1) - Math.abs(x1 - x0) * 0.22, seg = Math.max(0, Math.min(1, prog - k));
       if (Math.max(x0, x1) < ox - 20 || Math.min(x0, x1) > ox + mw + 20) continue;
@@ -103,7 +105,7 @@ async function roadMap(cv) {
   let legShown = false;
   new IntersectionObserver((es) => { const was = vis; vis = es[0].isIntersecting; if (vis && !was) requestAnimationFrame(frame); if (vis && !legShown) { legShown = true; showLeg(true, reduced ? 4000 : (D.stops.length - 1) / 0.45 * 1000 + 1500); } }, { threshold: 0.2 }).observe(cv);
   addEventListener('resize', () => requestAnimationFrame(frame));
-  window.__mapStep = (s) => { t0 = performance.now() - s * 1000; requestAnimationFrame(frame); };
+  window.__mapStep = (s) => { t0 = performance.now() - s * 1000; arrived = Math.floor(s * 0.45); requestAnimationFrame(frame); };
   window.__mapPan = (d) => { off += d; requestAnimationFrame(frame); };
 }
 // too heavy for phones; on desktop the 152 KB land file loads only once the map is close
@@ -141,7 +143,8 @@ async function roadPhone(root) {
     if (k === to && !raf) return; from = s; to = k; label(k); played = true; cancelAnimationFrame(raf); raf = 0;
     if (reduced) { s = to; draw(0); return; }
     t0 = performance.now(); dur = 1100 + 450 * Math.abs(to - from) + (Math.abs(C[to].x - C[Math.round(from)].x) > 0.5 ? 500 : 0);
-    const f = (now) => { const t = Math.min(1, (now - t0) / dur), e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; s = from + (to - from) * e; draw(t); raf = t < 1 ? requestAnimationFrame(f) : 0; };
+    const f = (now) => { const t = Math.min(1, (now - t0) / dur), e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; s = from + (to - from) * e; draw(t); raf = t < 1 ? requestAnimationFrame(f) : 0;
+      if (t >= 1) dispatchEvent(new CustomEvent('map:arrive', { detail: { k: to, last: to === last } })); };
     raf = requestAnimationFrame(f);
   }
   const stage = root.querySelector('.rmstage'), next = () => go((to + 1) % C.length);

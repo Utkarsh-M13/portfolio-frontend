@@ -40,14 +40,19 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
     }
   });
 
+  let lastLoad = performance.now(), lastPct = -1;
   const setLoad = (f) => {
     const pct = Math.round(clamp(f) * 100);
+    if (pct !== lastPct) { lastPct = pct; lastLoad = performance.now(); }
     loaderPct.textContent = pct;
     loaderLine.style.transform = `scaleX(${clamp(f)})`;
   };
 
-  const fallback = (err) => {
+  let fellBack = false;
+  const fallback = (err, why) => {
+    if (fellBack) return; fellBack = true;
     if (err) console.warn('[hero] falling back to poster:', err);
+    document.documentElement.dataset.heroFail = why || 'error';
     const pst = document.querySelector('.poster[data-src]');
     if (pst) pst.src = pst.dataset.src;
     document.documentElement.classList.add('no-webgl');
@@ -99,9 +104,17 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
     } catch (e) { fallback(e); return; }
     if (!renderer.capabilities.isWebGL2) { fallback('WebGL2 unavailable'); return; }
 
+    // a stalled download must not leave the loading screen up forever: no progress for 10 s, or 25 s in all, shows the still painting
+    const tLoad = performance.now();
+    const watch = setInterval(() => { const n = performance.now(); if (n - lastLoad > 10000 || n - tLoad > 25000) { clearInterval(watch); fallback('loading stalled', 'slow-load'); } }, 1000);
     let A;
-    try { A = await loadAssets(); } catch (e) { fallback(e); return; }
+    try { A = await loadAssets(); } catch (e) { clearInterval(watch); fallback(e); return; }
+    clearInterval(watch);
+    if (fellBack) { renderer.dispose(); return; }
     setLoad(1);
+    // phones can take the 3D context away (app switch, low memory): show the still painting until it comes back
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); document.documentElement.classList.add('gl-lost'); document.documentElement.dataset.heroFail = 'gl-lost'; const pst = document.querySelector('.poster[data-src]'); if (pst && !pst.src) pst.src = pst.dataset.src; });
+    canvas.addEventListener('webglcontextrestored', () => { document.documentElement.classList.remove('gl-lost'); needsStatic = true; });
 
     let curDpr = Math.min(devicePixelRatio || 1, Q.dpr);
     renderer.setPixelRatio(curDpr);

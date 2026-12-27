@@ -50,6 +50,9 @@ a { color: inherit; }
 .poster { object-fit: cover; object-position: 50% 42%; opacity: 0; }
 .no-webgl .poster { opacity: 1; }
 .no-webgl #gl { display: none; }
+/* the phone took the 3D away for a moment: the still painting covers until it's back */
+.gl-lost .poster { opacity: 1; }
+.gl-lost #gl { visibility: hidden; }
 /* no WebGL: the poster holds one screen, then Projects covers it */
 .no-webgl .hero { height: 200vh; height: 200svh; }
 .no-webgl #P { background: #101010; }

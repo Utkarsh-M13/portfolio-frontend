@@ -299,6 +299,12 @@ if (new URLSearchParams(location.search).get('from') === 'next') {
   const tryHum = () => { if (!want || performance.now() > until) return; if (ctx && ctx.state === 'running' && A) hmm(); else setTimeout(tryHum, 200); };
   tryHum();
 }
+// the road map: a soft note as the gold line reaches each city, rising along the way; home gets a second, higher note
+addEventListener('map:arrive', (e) => {
+  const { k, last } = e.detail || {}, f = [587.33, 739.99, 880, 987.77][Math.min(3, k | 0)] || 880;
+  note(f, 0.03);
+  if (last) setTimeout(() => note(f * 1.5, 0.022), 160);
+});
 const cs = document.querySelector('.cs');
 if (cs) { let open = cs.classList.contains('on'); new MutationObserver(() => { const o = cs.classList.contains('on'); if (o !== open) { open = o; whoosh(o); } }).observe(cs, { attributes: true, attributeFilter: ['class'] }); }
 const fb = document.getElementById('fb');
