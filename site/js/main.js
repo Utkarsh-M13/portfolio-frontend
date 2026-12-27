@@ -432,20 +432,21 @@ if (!window.__heroGaveUp) {
     // in about AUTO_S seconds, so a fast scroller still sees it and the name lands; the rest of the
     // scroll is a pause on the name. Scrolling faster than the play just drives it from the scroll,
     // so it always finishes before the name leaves; scrolling back up rewinds it with the scroll.
-    const R_TOUCH = 0.5, R_DONE = 0.94, AUTO_S = 4;   // scrolling only hurries it near the end, so it always lands before the name leaves
-    const scrollPS = (r) => (r < R_TOUCH ? T_TOUCH * r / R_TOUCH : T_TOUCH + (1 - T_TOUCH) * clamp((r - R_TOUCH) / (R_DONE - R_TOUCH)));
+    const R_TOUCH = 0.5, AUTO_S = 3.2;
+    // Scrolling on only nudges the clock (HURRY); the scroll takes over just before the name would
+    // leave (R_LATE..R_DONE), so a hard flick still lands it. Scrolling up rewinds it near the touch.
+    const HURRY = 1.35, R_LATE = 0.84, R_DONE = 0.96, R_BACK = 0.7;
+    const lin = (r, a, b) => T_TOUCH + (1 - T_TOUCH) * clamp((r - a) / (b - a));
     function targetPS() {
       // its own clock (the frame clock is capped), so a slow phone still plays it in AUTO_S
       const now = performance.now(), dt = Math.min(0.25, (now - (st.autoT || now)) / 1000); st.autoT = now;
-      const r = scrollR(), sc = scrollPS(r), up = r < st.lastR - 1e-4; st.lastR = r;
-      if (r < R_TOUCH) { st.auto = sc; return sc; }
-      if (up) st.auto = Math.min(st.auto, sc);
-      else {
-        // eases in after the touch and out at the name, so the touch swells instead of banging
-        const x = clamp((Math.max(st.auto, T_TOUCH) - T_TOUCH) / (1 - T_TOUCH));
-        st.auto = Math.min(1, Math.max(st.auto, T_TOUCH) + dt * (1 - T_TOUCH) * (0.35 + 1.15 * Math.sin(Math.PI * Math.min(0.97, x + 0.03))) / (1.08 * AUTO_S));
-      }
-      return Math.max(st.auto, up ? 0 : sc);
+      const r = scrollR(), d = r - st.lastR; st.lastR = r;
+      if (r < R_TOUCH) { st.auto = T_TOUCH * r / R_TOUCH; return st.auto; }
+      if (d < -1e-4) { st.auto = Math.min(st.auto, lin(r, R_TOUCH, R_BACK)); return st.auto; }
+      // eases in after the touch and out at the name, so the touch swells instead of banging
+      const x = clamp((Math.max(st.auto, T_TOUCH) - T_TOUCH) / (1 - T_TOUCH));
+      st.auto = Math.min(1, Math.max(st.auto, T_TOUCH) + (d > 1e-4 ? HURRY : 1) * dt * (1 - T_TOUCH) * (0.35 + 1.15 * Math.sin(Math.PI * Math.min(0.97, x + 0.03))) / (1.08 * AUTO_S));
+      return Math.max(st.auto, lin(r, R_LATE, R_DONE));
     }
     const exitP = () => { const r = hero.getBoundingClientRect(); const total = r.height - XP - 2 * HS; return clamp((-r.top - total) / HS); };
     const credit = $('.credit');
