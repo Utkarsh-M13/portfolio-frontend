@@ -599,17 +599,24 @@ if (!window.__heroGaveUp) {
       railFill.style.transform = `scaleY(${ps.toFixed(4)})`; railFill.parentElement.style.opacity = (1 - smooth(T_TOUCH - 0.04, T_TOUCH + 0.02, ps)).toFixed(3);
     }
 
+    // past the opening the loop sleeps and a scroll, resize or tab switch wakes it
+    let looping = true;
+    const wake = () => { if (looping) return; looping = true; perf.last = 0; last = performance.now(); requestAnimationFrame(loop); };
+    for (const ev of ['scroll', 'resize']) addEventListener(ev, wake, { passive: true });
+    document.addEventListener('visibilitychange', wake);
+    canvas.addEventListener('webglcontextrestored', wake);
     function loop(now) {
+      if (frozen && !needsStatic && !document.hidden && exitP() >= 1) { looping = false; last = now; return; }
       requestAnimationFrame(loop);
       if (reduced && !needsStatic) return;
-      if (!visible || document.hidden || (frozen && exitP() >= 1 && !needsStatic)) { last = now; return; }
+      if (!visible || document.hidden) { last = now; return; }
       update(now);
       if (glLost) lostStill();   // the still follows the scroll: painting, dots, then nothing once the figures would have faded
       composer.render();
       if (!perf.t0) perf.t0 = now;
       if (!perf.low && now - perf.t0 > 2000) {
         if (perf.last) perf.buf.push(now - perf.last);
-        if (perf.buf.length >= 120) { const m = perf.buf.sort((x, y) => x - y)[60]; perf.buf = []; perf.slow = m > 26 ? perf.slow + 1 : 0;
+        if (perf.buf.length >= 120) { const m = perf.buf.sort((x, y) => x - y)[60]; perf.buf = []; perf.slow = m > 40 ? perf.slow + 1 : 0;   // above iOS Low Power Mode's 30 fps cap, so that cap alone never blurs the opening
           if (perf.slow >= 2 && curDpr > 1.2 && matchMedia('(pointer: coarse)').matches) { /* phones only: desktops keep full sharpness */ perf.low = true; curDpr = Math.max(1.2, curDpr * 0.75); renderer.setPixelRatio(curDpr); resize(); } }
       }
       perf.last = now;

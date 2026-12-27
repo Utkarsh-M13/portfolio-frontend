@@ -47,7 +47,7 @@ async function roadMap(cv) {
   const D = await (await fetch('assets/about_land.json')).json(); const ctx = cv.getContext('2d'); let t0 = 0, vis = false, arrived = 0;
   let off = D.start || 0, vel = 0, drag = null, moved = 0; const VIEW = D.view || 1;
   cv.style.cursor = 'grab'; cv.style.touchAction = 'pan-y';
-  let geom = null;
+  let geom = null, land = null;
   function frame(now) {
     if (!t0) t0 = now; const t = reduced ? 9 : (now - t0) / 1000, dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
     if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
@@ -59,8 +59,16 @@ async function roadMap(cv) {
     const base = (u) => ox + (u - off) * WW, Y = (q) => oy + q * mh;
     const shifts = [-WW, 0, WW, 2 * WW].filter((s) => true);
     ctx.save(); ctx.beginPath(); ctx.rect(ox, 0, mw, h); ctx.clip();
-    const r = Math.max(0.9, mw / 900); ctx.fillStyle = 'rgba(244,239,230,.2)';
-    for (const [u, q] of D.pts) { let x = base(u); x = ox + ((((x - ox) % WW) + WW) % WW); if (x > ox + mw + 2) continue; ctx.beginPath(); ctx.arc(x, Y(q), r, 0, 6.283); ctx.fill(); }
+    const r = Math.max(0.9, mw / 900);
+    // ~10k land dots: drawn once per size into one world-wide strip, then copied each frame
+    const key = `${w}x${h}x${dpr}`;
+    if (!land || land.key !== key) {
+      const c = document.createElement('canvas'); c.width = Math.round(WW * dpr); c.height = Math.round(h * dpr); const g = c.getContext('2d'), P = c.width / dpr;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = 'rgba(244,239,230,.2)'; g.beginPath();
+      for (const [u, q] of D.pts) { const x = ((u % 1) + 1) % 1 * P, y = Y(q); for (const e of [x, x - P, x + P]) if (e > -3 && e < P + 3) { g.moveTo(e + r, y); g.arc(e, y, r, 0, 6.283); } }
+      g.fill(); land = { key, c, P };
+    }
+    { const P = land.P, x0 = Math.round((ox + ((((-off * P) % P) + P) % P)) * dpr) / dpr; for (let x = x0 - P; x < ox + mw; x += P) ctx.drawImage(land.c, x, 0, P, h); }
     const S = D.stops.map(([n, u, q]) => [n, base(u), Y(q)]);
     for (const k of shifts) for (const [n, u, q] of D.visited || []) { const x = base(u) + k, y = Y(q); if (x < ox - 10 || x > ox + mw + 10) continue; const tw = 0.5 + 0.5 * Math.sin(t * 1.3 + u * 40);
       ctx.fillStyle = `rgba(216,180,106,${0.28 + 0.14 * tw})`; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 6.283); ctx.fill(); ctx.fillStyle = 'rgba(216,180,106,.08)'; ctx.beginPath(); ctx.arc(x, y, 6, 0, 6.283); ctx.fill(); }
@@ -134,8 +142,9 @@ async function roadPhone(root) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
     const [px, py] = at(s), far = Math.abs(at(to)[0] - at(from)[0]) + Math.abs(to - from) * 0.05, span = 0.42 + Math.sin(Math.PI * e) * Math.min(far * 0.75, 0.75), k = w / span;
     const X = (x) => w / 2 + (x - px) * k, Y = (y) => h / 2 + (y - py) * k, r = Math.max(0.8, Math.min(1.6, gap * k * 0.28));
-    ctx.fillStyle = 'rgba(244,239,230,.22)';
-    for (const [u, q] of D.pts) { let x = u * A; x += Math.round((px - x) / A) * A; const sx = X(x), sy = Y(q); if (sx < -3 || sx > w + 3 || sy < -3 || sy > h + 3) continue; ctx.beginPath(); ctx.arc(sx, sy, r, 0, 6.283); ctx.fill(); }
+    ctx.fillStyle = 'rgba(244,239,230,.22)'; ctx.beginPath();
+    for (const [u, q] of D.pts) { let x = u * A; x += Math.round((px - x) / A) * A; const sx = X(x), sy = Y(q); if (sx < -3 || sx > w + 3 || sy < -3 || sy > h + 3) continue; ctx.moveTo(sx + r, sy); ctx.arc(sx, sy, r, 0, 6.283); }
+    ctx.fill();
     // the line shows the road travelled so far, in the site's dotted gold
     const n = Math.ceil(s * 90); ctx.fillStyle = 'rgba(232,196,120,.85)';
     for (let i = 0; i <= n; i++) { const [x, y] = at(Math.min(s, i / 90)); ctx.beginPath(); ctx.arc(X(x), Y(y), 1.6, 0, 6.283); ctx.fill(); }
