@@ -432,7 +432,7 @@ if (!window.__heroGaveUp) {
     // in about AUTO_S seconds, so a fast scroller still sees it and the name lands; the rest of the
     // scroll is a pause on the name. Scrolling faster than the play just drives it from the scroll,
     // so it always finishes before the name leaves; scrolling back up rewinds it with the scroll.
-    const R_TOUCH = 0.5, R_DONE = 0.62, AUTO_S = 2.2;
+    const R_TOUCH = 0.5, R_DONE = 0.7, AUTO_S = 3.2;
     const scrollPS = (r) => (r < R_TOUCH ? T_TOUCH * r / R_TOUCH : T_TOUCH + (1 - T_TOUCH) * clamp((r - R_TOUCH) / (R_DONE - R_TOUCH)));
     function targetPS() {
       // its own clock (the frame clock is capped), so a slow phone still plays it in AUTO_S
@@ -440,7 +440,11 @@ if (!window.__heroGaveUp) {
       const r = scrollR(), sc = scrollPS(r), up = r < st.lastR - 1e-4; st.lastR = r;
       if (r < R_TOUCH) { st.auto = sc; return sc; }
       if (up) st.auto = Math.min(st.auto, sc);
-      else st.auto = Math.min(1, Math.max(st.auto, T_TOUCH) + dt * (1 - T_TOUCH) / AUTO_S);
+      else {
+        // eases in after the touch and out at the name, so the touch swells instead of banging
+        const x = clamp((Math.max(st.auto, T_TOUCH) - T_TOUCH) / (1 - T_TOUCH));
+        st.auto = Math.min(1, Math.max(st.auto, T_TOUCH) + dt * (1 - T_TOUCH) * (0.35 + 1.15 * Math.sin(Math.PI * Math.min(0.97, x + 0.03))) / (1.08 * AUTO_S));
+      }
       return Math.max(st.auto, up ? 0 : sc);
     }
     const exitP = () => { const r = hero.getBoundingClientRect(); const total = r.height - XP - 2 * HS; return clamp((-r.top - total) / HS); };
