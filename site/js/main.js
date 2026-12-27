@@ -432,7 +432,7 @@ if (!window.__heroGaveUp) {
     // in about AUTO_S seconds, so a fast scroller still sees it and the name lands; the rest of the
     // scroll is a pause on the name. Scrolling faster than the play just drives it from the scroll,
     // so it always finishes before the name leaves; scrolling back up rewinds it with the scroll.
-    const R_TOUCH = 0.5, R_DONE = 0.7, AUTO_S = 3.2;
+    const R_TOUCH = 0.5, R_DONE = 0.94, AUTO_S = 4;   // scrolling only hurries it near the end, so it always lands before the name leaves
     const scrollPS = (r) => (r < R_TOUCH ? T_TOUCH * r / R_TOUCH : T_TOUCH + (1 - T_TOUCH) * clamp((r - R_TOUCH) / (R_DONE - R_TOUCH)));
     function targetPS() {
       // its own clock (the frame clock is capped), so a slow phone still plays it in AUTO_S
