@@ -348,22 +348,24 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
     });
     composer.addPass(fin);
 
-    let W = 1, H = 1, XP = 0;
+    let W = 1, H = 1, HS = 1, XP = 0;
     function resize() {
-      W = stage.clientWidth; H = stage.clientHeight;
+      // the stage is as tall as the screen with the browser bars hidden (H); framing and scroll timing use the height with them shown (HS), so nothing moves when they slide away
+      W = stage.clientWidth; H = stage.clientHeight; HS = Math.min(H, $('.liftpin').clientHeight || H);
       // phones: Projects is taller than a screen, so the hero runs on by the difference to keep the stars behind all of it
-      XP = Math.max(0, -parseFloat(getComputedStyle(document.getElementById('P')).marginTop) - H);
+      XP = Math.max(0, -parseFloat(getComputedStyle(document.getElementById('P')).marginTop) - HS);
       renderer.setSize(W, H, false);
       composer.setPixelRatio(curDpr);
       composer.setSize(W, H);
       bloom.resolution.set(W * curDpr * Q.bloomRes, H * curDpr * Q.bloomRes);
       bloom.setSize(W * curDpr * Q.bloomRes, H * curDpr * Q.bloomRes);
-      camera.aspect = W / H;
+      camera.aspect = W / HS;
+      if (H > HS + 1) camera.setViewOffset(W, HS, 0, 0, W, H); else camera.clearViewOffset();
       camera.updateProjectionMatrix();
       fin.uniforms.uRes.value.set(W * curDpr, H * curDpr);
       wallMat.uniforms.uDpr.value = curDpr;
       wallMat.uniforms.uRes.value.set(W, H);
-      partMat.uniforms.uScale.value = (H * curDpr) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+      partMat.uniforms.uScale.value = (HS * curDpr) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
       if (reduced) needsStatic = true;
     }
 
@@ -383,12 +385,12 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
 
     const progress = () => {
       const r = hero.getBoundingClientRect();
-      const total = r.height - XP - 2 * H;       // the last screen hands off to Projects
+      const total = r.height - XP - 2 * HS;       // the last screen hands off to Projects
       return total > 0 ? mapPS(clamp(-r.top / total)) : 1;
     };
     // scroll-driven only, no timers, so the page and the animation never drift apart
     function mapPS(r) { const PS_KNOTS = [[0, 0], [0.375, T_TOUCH], [0.925, 0.9], [1, 1]]; for (let i = 1; i < PS_KNOTS.length; i++) { const [r0, p0] = PS_KNOTS[i - 1], [r1, p1] = PS_KNOTS[i]; if (r <= r1) return p0 + (p1 - p0) * (r - r0) / (r1 - r0); } return 1; }
-    const exitP = () => { const r = hero.getBoundingClientRect(); const total = r.height - XP - 2 * H; return clamp((-r.top - total) / H); };
+    const exitP = () => { const r = hero.getBoundingClientRect(); const total = r.height - XP - 2 * HS; return clamp((-r.top - total) / HS); };
     const credit = $('.credit');
     let frozen = false;
 
