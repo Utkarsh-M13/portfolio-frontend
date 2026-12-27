@@ -88,7 +88,7 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
     const [wall, adam, adamGeo, god, godGeo] = imgs;
     const ld = (f) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = 'assets/' + f; });
     const qs = new URLSearchParams(location.search);
-    const [adamDot, godDot, godNeb] = await Promise.all([ld(new URLSearchParams(location.search).get('cloud') === '0' ? 'adam_dot.png' : 'adam_dot_cloud.png'), ld(({ v6: 'god_dot_v6.png', v7: 'god_dot_v7.png', v8: 'god_dot_v8.png', v9: 'god_dot_v9.png', v11: 'god_dot_v11n.png' })[new URLSearchParams(location.search).get('robot')] || (qs.get('cloak') === 'old' ? 'god_dot_v11.png' : qs.get('rim') === '1' ? 'god_dot_rim.png' : 'god_dot.png')), qs.get('cloak') === 'old' ? Promise.resolve(null) : ld(qs.get('rim') === '1' ? 'god_neb_rim.png' : qs.get('robot') === 'v11' ? 'god_neb_v11n.png' : 'god_neb.png')]);
+    const [adamDot, godDot, godNeb] = await Promise.all([ld(new URLSearchParams(location.search).get('cloud') === '0' ? 'adam_dot.png' : 'adam_dot_cloud.png'), ld(({ v6: 'god_dot_v6.png', v7: 'god_dot_v7.png', v8: 'god_dot_v8.png', v9: 'god_dot_v9.png', v11: 'god_dot_v11n.png', v12: 'god_dot_v12.png' })[new URLSearchParams(location.search).get('robot')] || (qs.get('cloak') === 'old' ? 'god_dot_v11.png' : qs.get('rim') === '1' ? 'god_dot_rim.png' : 'god_dot.png')), qs.get('cloak') === 'old' ? Promise.resolve(null) : ld(qs.get('rim') === '1' ? 'god_neb_rim.png' : qs.get('robot') === 'v11' ? 'god_neb_v11n.png' : qs.get('robot') === 'v12' ? 'god_neb_v12.png' : 'god_neb.png')]);
     return { meta, wall, adam, adamGeo, god, godGeo, adamDot, godDot, godNeb };
   }
 
