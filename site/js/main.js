@@ -380,7 +380,7 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
     const tanHalf = () => Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const fitDist = (w, hMin) => Math.max(w / 2 / (tanHalf() * camera.aspect), hMin / 2 / tanHalf());
 
-    const st = { ps: reduced ? 1 : 0, touched: false, sparkT: -1e9, sustain: reduced ? 1 : 0, mx: 0, my: 0, sx: 0, sy: 0, t0: 0, exS: 0, view: -1 };
+    const st = { ps: reduced ? 1 : 0, touched: false, sparkT: -1e9, sustain: reduced ? 1 : 0, mx: 0, my: 0, sx: 0, sy: 0, t0: 0, exS: 0, fadeT: 0, view: -1 };
     window.__heroSt = st;   // read by sound.js
     addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse') return;
@@ -529,11 +529,13 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
         const nameOff = g - Math.max(0, rel);   // after the release the page itself moves the name
         intro.style.transform = nameOff > 0.5 ? `translate3d(0,${(-nameOff).toFixed(1)}px,0)` : '';
         setView(0.3 * g);   // the figures drift up a little slower than the page, so they leave with it
+        st.fadeT = clamp(d / (0.35 * HS));   // the figures are gone before the rising name reaches them
       }
       { const ex = exitP();
         // the fade follows the scroll through a short time constant, so a fast flick still fades instead of popping
-        st.exS = Math.abs(ex - st.exS) > 0.6 ? ex : st.exS + (ex - st.exS) * (1 - Math.exp(-dt * 9));
-        const f = 1 - smooth(0.0, 0.45, st.exS);
+        const ft = st.fadeT;
+        st.exS = Math.abs(ft - st.exS) > 0.6 ? ft : st.exS + (ft - st.exS) * (1 - Math.exp(-dt * 9));
+        const f = 1 - smooth(0.0, 1.0, st.exS);
         adam.mat.uniforms.uFade.value = f; god.mat.uniforms.uFade.value = f;
         parts.visible = f > 0.02;
         sparkMat.uniforms.uI.value *= f; shared.uSparkI.value *= f; shared.uSweepI.value *= f;

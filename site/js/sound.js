@@ -90,7 +90,32 @@ function build() {
 
   // everything outside the opening shares one quiet bus
   const fx = ctx.createGain(); fx.gain.value = 1; send(fx, 1, 0.7);
-  return { master, heroBus, pad, padLP, airG, hum, fx, noise, verb };
+
+  // 3. a soft wordless choir under the whole site: buzzing voices shaped by vowel formants, mostly reverb
+  const choir = ctx.createGain(); choir.gain.value = 0; send(choir, 0.5, 1.1);
+  const vowel = [];
+  for (const [f, q, a] of [[400, 6, 1], [800, 9, 0.45], [2700, 14, 0.12]]) {
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q;
+    const g = ctx.createGain(); g.gain.value = a; bp.connect(g).connect(choir); vowel.push(bp);
+  }
+  const voiceIn = ctx.createBiquadFilter(); voiceIn.type = 'lowpass'; voiceIn.frequency.value = 3200;
+  for (const bp of vowel) voiceIn.connect(bp);
+  const breathN = ctx.createBufferSource(); breathN.buffer = noise; breathN.loop = true;
+  const bn = ctx.createGain(); bn.gain.value = 0.05; breathN.connect(bn).connect(voiceIn); breathN.start();
+  const voices = [];
+  for (let v = 0; v < 4; v++) {
+    const vg = ctx.createGain(); vg.gain.value = 0.6;
+    const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    if (pan) { pan.pan.value = [-0.55, 0.35, -0.2, 0.6][v]; vg.connect(pan).connect(voiceIn); } else vg.connect(voiceIn);
+    const vib = ctx.createOscillator(); vib.frequency.value = 4.6 + v * 0.37; const vd = ctx.createGain(); vd.gain.value = 7; vib.connect(vd); vib.start();
+    const oscs = [];
+    for (const c of [-8, 0, 7]) {
+      const o = ctx.createOscillator(); o.type = 'sawtooth'; o.detune.value = c; vd.connect(o.detune);
+      const g = ctx.createGain(); g.gain.value = 0.33; o.connect(g).connect(vg); o.start(); oscs.push(o);
+    }
+    voices.push({ vg, oscs });
+  }
+  return { master, heroBus, pad, padLP, airG, hum, fx, noise, verb, choir, vowel, voices };
 }
 
 // ---------- one-shots ----------
@@ -131,6 +156,26 @@ function whoosh(up) {
   s.connect(bp).connect(g).connect(A.fx); s.start(t0, Math.random(), 0.6);
 }
 
+// ---------- the choir ----------
+// slow chords from D major pentatonic, so they sit under the star notes; one every ~14 s, voices glide between them
+const CHORDS = [[146.83, 220, 329.63, 440], [123.47, 185, 293.66, 440], [98, 146.83, 246.94, 369.99], [110, 164.81, 246.94, 329.63]];
+const NOCHOIR = /[?&]choir=0/.test(location.search);
+let chord = -1, nextChord = 0, nextSwell = 0;
+function sing(t, q, ex) {
+  if (NOCHOIR) return;
+  if (t >= nextChord) {
+    chord = (chord + 1) % CHORDS.length; nextChord = t + 13 + Math.random() * 3;
+    A.voices.forEach((v, i) => v.oscs.forEach((o) => o.frequency.setTargetAtTime(CHORDS[chord][i], t + i * 0.35, chord === 0 && nextSwell === 0 ? 0.001 : 1.1)));
+  }
+  // each singer breathes on their own
+  if (t >= nextSwell) { nextSwell = t + 0.8; for (const v of A.voices) if (Math.random() < 0.25) v.vg.gain.setTargetAtTime(0.35 + Math.random() * 0.65, t, 2.5); }
+  // the vowel opens from "oo" towards "ah" as the hands close in, and settles once the opening is over
+  const open = q * (1 - 0.6 * smooth(0, 1, ex));
+  A.vowel[0].frequency.setTargetAtTime(330 + 330 * open, t, 0.4);
+  A.vowel[1].frequency.setTargetAtTime(720 + 380 * open, t, 0.4);
+  A.choir.gain.setTargetAtTime(0.17 * (0.55 + 0.45 * q * (1 - 0.5 * smooth(0, 1, ex))), t, 0.5);
+}
+
 // ---------- following the opening ----------
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 let lastPs = 0, lastT = 0, touched = false, nextGrain = 0;
@@ -148,6 +193,7 @@ function tick(now) {
   A.padLP.frequency.setTargetAtTime(450 + 2200 * q * q * (1 - 0.6 * post), t, 0.2);
   A.airG.gain.setTargetAtTime(0.012 + 0.03 * q * (1 - post), t, 0.3);
   A.hum.gain.setTargetAtTime(0.11 * smooth(0.7, 1, ps), t, 0.3);
+  sing(t, q, ex);
 
   // the touch rings once each time the fingers meet
   if (!touched && q >= 0.999) { touched = true; bell(t + 0.01, 587.33, 0.16); }
