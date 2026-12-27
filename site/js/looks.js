@@ -1,8 +1,8 @@
 // Preview only (?looks): click through the Adam and robot dot looks live.
 // Sits under the spark cursor (z 100), which replaces the system cursor.
 const SETS = {
-  adam: ['Now', 'More lit', 'More colour', 'Lit + colour'],
-  god: ['Now', 'Shadows', 'More lit', 'Warm + gold'],
+  adam: ['Now', 'More lit', 'More colour', 'Lit + colour', 'Between B and C'],
+  god: ['Now', 'Shadows', 'More lit', 'Warm + gold', 'Softer shadows'],
 };
 export default function looks({ adam, god, redraw, toName }) {
   const fig = { adam, god }, q = new URLSearchParams(location.search), pick = {};
@@ -21,19 +21,19 @@ export default function looks({ adam, god, redraw, toName }) {
   const cache = {};
   const load = (src) => cache[src] || (cache[src] = new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }));
   async function set(k, i) {
-    const im = await load(`assets/looks/${k}_${'abcd'[i]}.png`), t = fig[k].mat.uniforms.uDot.value;
+    const im = await load(`assets/looks/${k}_${'abcde'[i]}.png`), t = fig[k].mat.uniforms.uDot.value;
     t.image = im; t.needsUpdate = true; pick[k] = i; redraw();
     box.querySelectorAll(`[data-k=${k}] button[data-i]`).forEach((b) => b.setAttribute('aria-pressed', +b.dataset.i === i));
     box.querySelector(`[data-k=${k}] .nm`).textContent = SETS[k][i];
-    const u = new URL(location.href); u.searchParams.set(k === 'god' ? 'robot' : 'adam', 'abcd'[i]); history.replaceState(null, '', u);
+    const u = new URL(location.href); u.searchParams.set(k === 'god' ? 'robot' : 'adam', 'abcde'[i]); history.replaceState(null, '', u);
   }
   for (const k of ['adam', 'god']) {
     const row = document.createElement('div'); row.className = 'lk'; row.dataset.k = k;
-    row.innerHTML = `<b>${k === 'god' ? 'Robot' : 'Adam'}</b>` + 'ABCD'.split('').map((L, i) => `<button type="button" data-i="${i}" aria-label="${SETS[k][i]}">${L}</button>`).join('') + '<span class="nm"></span>';
+    row.innerHTML = `<b>${k === 'god' ? 'Robot' : 'Adam'}</b>` + 'ABCDE'.split('').map((L, i) => `<button type="button" data-i="${i}" aria-label="${SETS[k][i]}">${L}</button>`).join('') + '<span class="nm"></span>';
     row.addEventListener('click', (e) => { const b = e.target.closest('button[data-i]'); if (b) set(k, +b.dataset.i); });
     box.append(row);
   }
   const go = document.createElement('button'); go.type = 'button'; go.className = 'go'; go.textContent = 'Jump to the name'; go.addEventListener('click', toName);
   box.append(go); document.body.append(box);
-  set('adam', Math.max(0, 'abcd'.indexOf(q.get('adam') || 'a'))); set('god', Math.max(0, 'abcd'.indexOf(q.get('robot') || 'a')));
+  set('adam', Math.max(0, 'abcde'.indexOf(q.get('adam') || 'a'))); set('god', Math.max(0, 'abcde'.indexOf(q.get('robot') || 'a')));
 }
