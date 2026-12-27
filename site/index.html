@@ -67,6 +67,26 @@ html.past .corner{opacity:0;pointer-events:none}
 @media (min-width:861px){.o2card{left:calc(max(0px,(100% - 1240px)/2) + clamp(20px,4vw,48px));top:var(--ct,56%);transform:translateY(14px)}.o2card.on{transform:none}}
 @media (max-width:860px){.o2lede{margin-top:8px;font-size:16px;max-width:32ch}}
 </style>
+<style>
+#final .fbrow{border-bottom:1px solid var(--line)}
+#final .fbrow .it{border-bottom:0;width:100%}
+#final .fbrow .it i{font-size:20px;line-height:1}
+#final .fbrow.done .it{cursor:default}#final .fbrow.done .it i{color:var(--gold);opacity:1}
+#final .fbp{padding:0 4px 28px}
+#final .fbp .f{display:block;margin:0;border-bottom:1px solid var(--line);transition:border-color .3s}
+#final .fbp .f:focus-within{border-color:var(--gold)}
+#final .fbp textarea,#final .fbp input{display:block;width:100%;background:none;border:0;border-radius:0;padding:6px 0 3px;color:var(--ink);font:400 17px/1.55 var(--sans);outline:none;caret-color:var(--gold)}
+#final .fbp textarea{resize:none;min-height:calc(1.55em + 9px);overflow:hidden}
+#final .fbp ::placeholder{color:var(--ink3)}
+#final .fbp .row2{display:flex;align-items:flex-end;gap:28px;margin-top:22px}
+#final .fbp .row2 .f{flex:1}
+#final .fbp .send{flex:none;min-height:44px;font:500 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;padding:0 26px;border-radius:999px;background:rgba(216,180,106,.12);border:1px solid rgba(216,180,106,.55);color:var(--gold);cursor:pointer;margin:0}
+#final .fbp .send:disabled{opacity:.6;cursor:wait}
+#final .fbp .err{margin:12px 0 0;min-height:0;font:400 14px/1.4 var(--sans);color:#e8806f}#final .fbp .err:empty{display:none}
+#final .fbp .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:700px){#final .fbp{padding:0 4px 26px}#final .fbp textarea,#final .fbp input{font-size:16px}#final .fbp .row2{flex-direction:column;align-items:stretch;gap:18px}#final .fbp .send{min-height:48px}}
+</style>
 </head>
 <body>
 <nav class="topnav" id="topnav" aria-label="Sections"><a href="#P" data-s="P">Projects</a><a href="#E" data-s="E">Experience</a><a href="#about" data-s="about">About</a><a href="#final" data-s="final">Contact</a><a href="resume.html" class="rs">Résumé</a></nav>
@@ -168,6 +188,13 @@ html.past .corner{opacity:0;pointer-events:none}
         <a class="it" href="https://x.com/UtkarshM_Dev" target="_blank" rel="noopener"><b>X</b><span>@UtkarshM_Dev</span><i>↗</i></a>
         <button class="it" type="button" data-copy="utkarsh.majithia13@gmail.com"><b>Email</b><span>utkarsh.majithia13@gmail.com</span><i>⧉</i></button>
         <a class="it" href="resume.html"><b>Résumé</b><span>View it here, or grab the PDF</span><i>→</i></a>
+        <div class="fbrow" id="fb"><button class="it" type="button" aria-expanded="false" aria-controls="fbform"><b>Feedback</b><span>Tell me what you think</span><i aria-hidden="true">+</i></button>
+          <form class="fbp" id="fbform" hidden novalidate>
+            <label class="f"><span class="sr">Message</span><textarea name="message" rows="1" maxlength="2000" required placeholder="A bug, an idea, anything."></textarea></label>
+            <div class="row2"><label class="f"><span class="sr">Email, optional</span><input name="email" type="email" maxlength="200" autocomplete="email" placeholder="Your email, if you'd like a reply"></label><button class="send" type="submit">Send</button></div>
+            <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+            <p class="err" role="alert"></p>
+          </form></div>
       </div>
       <div class="cfoot"><span>© 2026 Utkarsh Majithia · <a href="https://github.com/Utkarsh-M13/portfolio-frontend/blob/main/LICENSE" target="_blank" rel="noopener">Code MIT</a></span><span>West Lafayette, Indiana</span></div>
     </div></section>
@@ -180,6 +207,7 @@ html.past .corner{opacity:0;pointer-events:none}
 <script type="module" src="js/main.js"></script>
 <script type="module" src="js/works.js"></script>
 <script type="module" src="js/aboutsec.js"></script>
+<script type="module" src="js/feedback.js"></script>
 <script>
 document.querySelectorAll('#final [data-copy]').forEach((b) => b.addEventListener('click', () => { const v = b.dataset.copy, t = document.getElementById('ctoast');
   (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => (t.textContent = 'Email copied'), () => { location.href = 'mailto:' + v; t.textContent = 'Opening your mail app'; });
