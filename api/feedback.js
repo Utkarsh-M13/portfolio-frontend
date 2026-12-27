@@ -4,6 +4,7 @@ const STORE = 'https://cbsuqspirdbuiuhdkpsp.supabase.co/functions/v1/feedback';
 const TO = 'utkarsh.majithia13@gmail.com';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Each half gives up after 6 s (a paused database can hang), so the visitor never waits long.
 // Best effort per instance; the database also caps the total rate.
 const seen = new Map();
 function tooMany(ip) {
@@ -26,11 +27,12 @@ module.exports = async function (req, res) {
   if (tooMany(ip)) { res.status(429).json({ ok: false, error: 'busy' }); return; }
 
   const [stored, mailed] = await Promise.all([
-    fetch(STORE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message, email: email || null }) })
+    fetch(STORE, { method: 'POST', signal: AbortSignal.timeout(6000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message, email: email || null }) })
       .then((r) => r.ok, () => false),
     process.env.RESEND_API_KEY
       ? fetch('https://api.resend.com/emails', {
           method: 'POST',
+          signal: AbortSignal.timeout(6000),
           headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({
             from: 'Site feedback <onboarding@resend.dev>',
