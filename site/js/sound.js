@@ -29,6 +29,8 @@ btn.addEventListener('click', () => {
 // "on" starts at the first gesture anywhere, except on the button itself, where the click means "off"
 const first = (e) => { if (want && !(e.target.closest && e.target.closest('.snd'))) start(); };
 for (const ev of ['pointerdown', 'pointerup', 'keydown', 'touchend', 'click']) addEventListener(ev, first, { passive: true });
+// try right away too: browsers that already trust the site (a visitor who clicked here before) let it play at once
+if (want) start();
 document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (want) ctx.resume(); });
 
 function start() {
