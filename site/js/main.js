@@ -349,6 +349,12 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
     composer.addPass(fin);
 
     let W = 1, H = 1, HS = 1, XP = 0;
+    // camera window: framed on the short screen height (HS), drawn down to the full one (H), shifted down by off px
+    function setView(off) {
+      off = Math.round(off * 2) / 2; if (off === st.view) return; st.view = off;
+      if (H > HS + 1 || off > 0) camera.setViewOffset(W, HS, 0, off, W, H); else camera.clearViewOffset();
+      camera.updateProjectionMatrix();
+    }
     function resize() {
       // the stage is as tall as the screen with the browser bars hidden (H); framing and scroll timing use the height with them shown (HS), so nothing moves when they slide away
       W = stage.clientWidth; H = stage.clientHeight; HS = Math.min(H, $('.liftpin').clientHeight || H);
@@ -360,8 +366,7 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
       bloom.resolution.set(W * curDpr * Q.bloomRes, H * curDpr * Q.bloomRes);
       bloom.setSize(W * curDpr * Q.bloomRes, H * curDpr * Q.bloomRes);
       camera.aspect = W / HS;
-      if (H > HS + 1) camera.setViewOffset(W, HS, 0, 0, W, H); else camera.clearViewOffset();
-      camera.updateProjectionMatrix();
+      st.view = -1; setView(0);
       fin.uniforms.uRes.value.set(W * curDpr, H * curDpr);
       wallMat.uniforms.uDpr.value = curDpr;
       wallMat.uniforms.uRes.value.set(W, H);
@@ -375,7 +380,7 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
     const tanHalf = () => Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const fitDist = (w, hMin) => Math.max(w / 2 / (tanHalf() * camera.aspect), hMin / 2 / tanHalf());
 
-    const st = { ps: reduced ? 1 : 0, touched: false, sparkT: -1e9, sustain: reduced ? 1 : 0, mx: 0, my: 0, sx: 0, sy: 0, t0: 0 };
+    const st = { ps: reduced ? 1 : 0, touched: false, sparkT: -1e9, sustain: reduced ? 1 : 0, mx: 0, my: 0, sx: 0, sy: 0, t0: 0, exS: 0, view: -1 };
     window.__heroSt = st;   // read by sound.js
     addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse') return;
@@ -517,7 +522,18 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
 
       intro.classList.toggle('in', ps > 0.8 || reduced);
       document.documentElement.classList.toggle('mark-short', ps > 0.8 || reduced);   // the big name takes over from the corner one
-      { const ex = exitP(), f = 1 - smooth(0.0, 0.22, ex);
+      // the hand-off to Projects: nothing may start or stop moving all at once
+      { const hr = hero.getBoundingClientRect(), rel = -hr.top - (hr.height - XP - 2 * HS), L = 0.45 * HS, d = rel + L;
+        // eased travel: speed ramps from 0 to the page's own speed over L, ending exactly where the pin lets go
+        const g = d <= 0 ? 0 : d < L ? d * d / (2 * L) : L / 2 + (d - L);
+        const nameOff = g - Math.max(0, rel);   // after the release the page itself moves the name
+        intro.style.transform = nameOff > 0.5 ? `translate3d(0,${(-nameOff).toFixed(1)}px,0)` : '';
+        setView(0.3 * g);   // the figures drift up a little slower than the page, so they leave with it
+      }
+      { const ex = exitP();
+        // the fade follows the scroll through a short time constant, so a fast flick still fades instead of popping
+        st.exS = Math.abs(ex - st.exS) > 0.6 ? ex : st.exS + (ex - st.exS) * (1 - Math.exp(-dt * 9));
+        const f = 1 - smooth(0.0, 0.45, st.exS);
         adam.mat.uniforms.uFade.value = f; god.mat.uniforms.uFade.value = f;
         parts.visible = f > 0.02;
         sparkMat.uniforms.uI.value *= f; shared.uSparkI.value *= f; shared.uSweepI.value *= f;
@@ -544,7 +560,7 @@ import { figVert, figFrag, wallVert, wallFrag, sparkVert, sparkFrag, partVert, p
       }
       perf.last = now;
       needsStatic = false;
-      frozen = st.exit >= 1 && st.ps >= 0.999;
+      frozen = st.exit >= 1 && st.ps >= 0.999 && st.exS >= 0.999;
       if (firstFrame) {
         firstFrame = false;
         loader.classList.add('done');
