@@ -1,4 +1,5 @@
 // Preview only (?looks): click through the Adam and robot dot looks live.
+// Sits under the spark cursor (z 100), which replaces the system cursor.
 const SETS = {
   adam: ['Now', 'More lit', 'More colour', 'Lit + colour'],
   god: ['Now', 'Shadows', 'More lit', 'Warm + gold'],
@@ -8,7 +9,7 @@ export default function looks({ adam, god, redraw, toName }) {
   const box = document.createElement('div'); box.className = 'looks';
   box.innerHTML = `<style>
     .looks,.looks *{all:unset;box-sizing:border-box}.looks style{display:none}
-    .looks{position:fixed;left:12px;bottom:12px;z-index:9999;display:grid;gap:6px;padding:8px 10px;border-radius:12px;
+    .looks{position:fixed;left:12px;bottom:12px;z-index:90;display:grid;gap:6px;padding:8px 10px;border-radius:12px;
       background:rgba(13,12,11,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(244,239,230,.14);
       font:11px/1 ui-monospace,Menlo,monospace;color:#f4efe6}
     .looks .lk{display:flex;align-items:center;gap:5px}.looks b{width:40px;opacity:.7}
