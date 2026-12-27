@@ -37,9 +37,12 @@ btn.addEventListener('click', () => {
 });
 // "on" starts at the first gesture anywhere, except on the button itself, where the click means "off"
 const first = (e) => { if (want && !(e.target.closest && e.target.closest('.snd'))) start(); };
-for (const ev of ['pointerdown', 'pointerup', 'keydown', 'touchend', 'click']) addEventListener(ev, first, { passive: true });
-// try right away too: browsers that already trust the site (a visitor who clicked here before) let it play at once
-if (want) start();
+// only the events every browser (iOS included) treats as permission to play
+for (const ev of ['touchend', 'click', 'keydown']) addEventListener(ev, first, { passive: true });
+// try right away too: browsers that already trust the site (a visitor who clicked here before) let it play at once.
+// Not on iPhones and iPads: they never allow it, and a context made before the first tap can stay silent there
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (want && !IOS) start();
 document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (want) ctx.resume(); });
 
 function start() {
@@ -51,7 +54,11 @@ function start() {
     A = build();
     requestAnimationFrame(tick);
   }
-  if (ctx.state !== 'running') ctx.resume().then(waiting, () => {});
+  if (ctx.state !== 'running') {
+    ctx.resume().then(waiting, () => {});
+    // a silent blip inside the tap is what finally unlocks output on iOS
+    const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(0);
+  }
   A.master.gain.setTargetAtTime(1.3, ctx.currentTime, 0.4);
 }
 
@@ -286,9 +293,9 @@ document.addEventListener('click', (e) => {
   if (t.matches('.tg')) pluck(t.getAttribute('aria-expanded') === 'true');
   else if (!t.parentElement.classList.contains('done')) pluck(t.parentElement.classList.contains('on'));
 });
-// the coming-soon page hums once, if the browser lets the sound start within a few seconds of arriving
+// the coming-soon page hums once, as soon as the browser lets the sound start (on iPhones, at the first tap)
 if (new URLSearchParams(location.search).get('from') === 'next') {
-  const until = performance.now() + 4000;
+  const until = performance.now() + 20000;
   const tryHum = () => { if (!want || performance.now() > until) return; if (ctx && ctx.state === 'running' && A) hmm(); else setTimeout(tryHum, 200); };
   tryHum();
 }
