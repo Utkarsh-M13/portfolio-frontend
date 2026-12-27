@@ -1,8 +1,8 @@
 // Site sound: everything is synthesised here (no audio files), on unless the visitor turns it off.
 // Browsers only allow audio after a tap, click or key press (a scroll doesn't count), so it starts at the first one.
 const KEY = 'um-sound';
-// iPhones: "ambient" stays quiet when the ring/silent switch is on silent and never stops the visitor's own music
-try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* older iOS */ }
+// iPhones mute web audio when the ring/silent switch is on silent; "playback" makes it behave like music (iOS 17+)
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* older iOS */ }
 const root = document.documentElement;
 const btn = document.createElement('button');
 btn.className = 'snd';
