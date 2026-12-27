@@ -1,5 +1,5 @@
-// Site sound: everything is synthesised here (no audio files), off until the visitor turns it on.
-// Browsers only allow audio after a tap, click or key press, so a saved "on" waits for the first one.
+// Site sound: everything is synthesised here (no audio files), on unless the visitor turns it off.
+// Browsers only allow audio after a tap, click or key press (a scroll doesn't count), so it starts at the first one.
 const KEY = 'um-sound';
 const root = document.documentElement;
 const btn = document.createElement('button');
@@ -8,8 +8,8 @@ btn.type = 'button';
 btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path class="w1" d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M18 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
 document.body.appendChild(btn);
 
-let want = false;
-try { want = localStorage.getItem(KEY) === '1'; } catch (e) { /* private mode */ }
+let want = true;
+try { want = localStorage.getItem(KEY) !== '0'; } catch (e) { /* private mode */ }
 let ctx = null, A = null;
 
 function show() {
@@ -26,9 +26,9 @@ btn.addEventListener('click', () => {
   show();
   if (want) start(); else if (A) { A.master.gain.setTargetAtTime(0, ctx.currentTime, 0.12); setTimeout(() => { if (!want) ctx.suspend(); }, 700); }
 });
-// a saved "on" starts at the first gesture anywhere
-const first = () => { if (want) start(); };
-for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, first, { passive: true });
+// "on" starts at the first gesture anywhere, except on the button itself, where the click means "off"
+const first = (e) => { if (want && !(e.target.closest && e.target.closest('.snd'))) start(); };
+for (const ev of ['pointerdown', 'pointerup', 'keydown', 'touchend', 'click']) addEventListener(ev, first, { passive: true });
 document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (want) ctx.resume(); });
 
 function start() {
