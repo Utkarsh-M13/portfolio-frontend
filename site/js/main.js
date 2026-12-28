@@ -445,22 +445,40 @@ if (!window.__heroGaveUp) {
       if (d < -1e-4) { st.auto = Math.min(st.auto, lin(r, R_TOUCH, R_BACK)); return st.auto; }
       // eases in after the touch and out at the name, so the touch swells instead of banging
       const x = clamp((Math.max(st.auto, T_TOUCH) - T_TOUCH) / (1 - T_TOUCH));
-      st.auto = Math.min(1, Math.max(st.auto, T_TOUCH) + (d > 1e-4 ? HURRY : 1) * dt * (1 - T_TOUCH) * (0.35 + 1.15 * Math.sin(Math.PI * Math.min(0.97, x + 0.03))) / (1.08 * AUTO_S));
+      st.auto = Math.min(1, Math.max(st.auto, T_TOUCH) + (d > 1e-4 || now - (st.push || 0) < 150 ? HURRY : 1) * dt * (1 - T_TOUCH) * (0.35 + 1.15 * Math.sin(Math.PI * Math.min(0.97, x + 0.03))) / (1.08 * AUTO_S));
       return Math.max(st.auto, lin(r, R_LATE, R_DONE));
     }
-    // A flick that would carry you past the name before it has landed stops at the name, once.
-    // It re-arms only after scrolling back above the touch; finished or slow scrolling is never held.
-    const R_CATCH = 0.86; let caught = false;
+    // While the scene plays after the touch, the page can't run ahead of it: scrolling stops at
+    // R_HOLD (the name still pinned) until it lands, so the name never shoots off the moment it
+    // arrives. Pushing against the stop counts as scrolling on (HURRY). Links that jump past the
+    // opening (Skip to work, the top bar) are let through.
+    const R_HOLD = R_LATE, coarse = matchMedia('(pointer: coarse)').matches; let jumped = false, holdT = 0, holdOff = 0;
+    const holding = () => !reduced && !jumped && st.ps < 0.995 && scrollR() >= R_TOUCH && (!holdT || performance.now() - holdT < 8000);
+    const holdTop = () => { const hr = hero.getBoundingClientRect(); return scrollY + hr.top + (hr.height - XP - 2 * HS) * R_HOLD; };
+    const atHold = () => scrollY >= holdTop() - 2;
+    const release = () => { document.documentElement.classList.remove('hold'); setTrap(false); };
+    addEventListener('click', (e) => { if (e.target.closest && e.target.closest('a[href^="#"]')) { jumped = true; release(); } }, true);
     addEventListener('scroll', () => {
-      if (reduced) return;
       const r = scrollR();
-      if (r < R_TOUCH) { caught = false; return; }
-      // a jump straight past the opening (Skip to work, a link) is not a flick
-      if (caught || st.auto >= 0.999 || r <= R_CATCH || st.ps >= 0.999 || exitP() > 0.5) return;
-      caught = true;
-      const hr = hero.getBoundingClientRect();
-      scrollTo({ top: scrollY + hr.top + (hr.height - XP - 2 * HS) * R_CATCH, behavior: 'instant' });
+      if (r < R_TOUCH) { jumped = false; holdT = 0; release(); return; }
+      if (!holdT) holdT = performance.now();   // the hold gives up 8 s after the touch, whatever happens
+      if (!holding()) { release(); return; }
+      setTrap(true);
+      if (scrollY > holdTop() + 1) {
+        scrollTo({ top: holdTop(), behavior: 'instant' });
+        // on touch screens this also ends a flick's momentum, which scrollTo alone may not
+        // (just long enough to stop it; dragging back up stays free)
+        if (coarse) { document.documentElement.classList.add('hold'); clearTimeout(holdOff); holdOff = setTimeout(() => document.documentElement.classList.remove('hold'), 250); }
+      }
     }, { passive: true });
+    // blocking listeners only while held, so the rest of the site keeps fast, passive scrolling
+    let ty = 0, trap = false;
+    const onStart = (e) => { ty = e.touches[0].clientY; };
+    const onMove = (e) => { const y = e.touches[0].clientY, down = y < ty; ty = y;
+      if (down && holding() && atHold()) { st.push = performance.now(); if (e.cancelable) e.preventDefault(); } };
+    const onWheel = (e) => { if (e.deltaY > 0 && holding() && atHold()) { st.push = performance.now(); e.preventDefault(); } };
+    const setTrap = (on) => { if (on === trap) return; trap = on; const f = on ? addEventListener : removeEventListener;
+      f('touchstart', onStart, { passive: true }); f('touchmove', onMove, { passive: false }); f('wheel', onWheel, { passive: false }); };
     const exitP = () => { const r = hero.getBoundingClientRect(); const total = r.height - XP - 2 * HS; return clamp((-r.top - total) / HS); };
     const credit = $('.credit');
     let frozen = false;
@@ -488,6 +506,7 @@ if (!window.__heroGaveUp) {
         st.ps += step;
         // arriving by a link: show the end state, not a half-played scene
         if (exitP() > 0.5) st.ps = st.auto = 1;
+        if (trap && !holding()) release();
       }
       const ps = st.ps;
 
