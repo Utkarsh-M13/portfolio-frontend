@@ -639,7 +639,10 @@ if (!window.__heroGaveUp) {
       try { renderer.setRenderTarget(null); gl.readPixels(Math.max(0, (gl.drawingBufferWidth >> 1) - 8), gl.drawingBufferHeight - 2, 16, 1, gl.RGBA, gl.UNSIGNED_BYTE, topPx); } catch (e) { return; }
       let r = 0, g = 0, b = 0; for (let i = 0; i < 64; i += 4) { r += topPx[i]; g += topPx[i + 1]; b += topPx[i + 2]; }
       topCol = `rgb(${r >> 4},${g >> 4},${b >> 4})`; edge(); }
-    const edge = () => { document.documentElement.style.backgroundColor = scrollY < innerHeight * 0.5 && topCol ? topCol : '#101010'; };
+    // Safari paints the pull area from the body and theme colour, others from the root: set all three
+    const themeMeta = document.querySelector('meta[name="theme-color"]'); let edgeCol = '';
+    const edge = () => { const c = scrollY < innerHeight * 0.5 && topCol ? topCol : '#101010'; if (c === edgeCol) return; edgeCol = c;
+      document.documentElement.style.backgroundColor = c; document.body.style.backgroundColor = c; if (themeMeta) themeMeta.content = c; };
     addEventListener('scroll', edge, { passive: true }); edge();
     let looping = true;
     const wake = () => { if (looping) return; looping = true; perf.last = 0; last = performance.now(); requestAnimationFrame(loop); };
