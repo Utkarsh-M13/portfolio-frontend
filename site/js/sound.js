@@ -52,7 +52,16 @@ for (const ev of ['touchend', 'click', 'keydown']) addEventListener(ev, first, {
 // Not on iPhones and iPads: they never allow it, and a context made before the first tap can stay silent there
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 if (want && !IOS && !document.hidden) start();
-document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (want) ctx.resume().then(kick, () => {}); });
+// Leaving the tab fades the sound out before pausing it: stopping a wave mid-swing is what clicks.
+// The fade is scheduled on the audio clock, so it still runs if the page is paused right after.
+let away = 0;
+const leave = () => { if (!ctx || !A || ctx.state !== 'running') return; const g = A.master.gain, t = ctx.currentTime;
+  g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + 0.18);
+  clearTimeout(away); away = setTimeout(() => { if (document.hidden) ctx.suspend(); }, 260); };
+const back = () => { clearTimeout(away); if (!ctx || !want) return; ctx.resume().then(() => { kick(); if (A) { const g = A.master.gain; g.cancelScheduledValues(ctx.currentTime); g.setTargetAtTime(1.3, ctx.currentTime, 0.4); } }, () => {}); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); else back(); });
+addEventListener('pagehide', leave);
+addEventListener('pageshow', (e) => { if (e.persisted && !document.hidden) back(); });
 
 function start() {
   if (!ctx) {
@@ -86,7 +95,10 @@ function impulse(sec, decay) {
 function build() {
   const master = ctx.createGain(); master.gain.value = 0;
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
-  master.connect(comp).connect(ctx.destination);
+  // trims the deepest rumble, which small and loud speakers distort on, and a hard limiter so nothing clips
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 65; hp.Q.value = 0.6;
+  const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12;
+  master.connect(hp).connect(comp).connect(lim).connect(ctx.destination);
   const verb = ctx.createConvolver(); verb.buffer = impulse(3.6, 3.2);
   const wet = ctx.createGain(); wet.gain.value = 0.55; verb.connect(wet).connect(master);
   const send = (node, dry = 1, rev = 0.5) => { const g = ctx.createGain(); g.gain.value = dry; node.connect(g).connect(master); const r = ctx.createGain(); r.gain.value = rev; node.connect(r).connect(verb); };

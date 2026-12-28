@@ -632,7 +632,15 @@ if (!window.__heroGaveUp) {
       railFill.style.transform = `scaleY(${ps.toFixed(4)})`; railFill.parentElement.style.opacity = (1 - smooth(T_TOUCH - 0.04, T_TOUCH + 0.02, ps)).toFixed(3);
     }
 
-    // past the opening the loop sleeps and a scroll, resize or tab switch wakes it
+    // Pulling past the top or bottom of the page shows the root background: match it to what's
+    // there, the wall's top edge (it changes with the hour) above and the page's dark below.
+    const gl = renderer.getContext(), topPx = new Uint8Array(4 * 16); let topCol = '';
+    function sampleTop() {
+      try { renderer.setRenderTarget(null); gl.readPixels(Math.max(0, (gl.drawingBufferWidth >> 1) - 8), gl.drawingBufferHeight - 2, 16, 1, gl.RGBA, gl.UNSIGNED_BYTE, topPx); } catch (e) { return; }
+      let r = 0, g = 0, b = 0; for (let i = 0; i < 64; i += 4) { r += topPx[i]; g += topPx[i + 1]; b += topPx[i + 2]; }
+      topCol = `rgb(${r >> 4},${g >> 4},${b >> 4})`; edge(); }
+    const edge = () => { document.documentElement.style.backgroundColor = scrollY < innerHeight * 0.5 && topCol ? topCol : '#101010'; };
+    addEventListener('scroll', edge, { passive: true }); edge();
     let looping = true;
     const wake = () => { if (looping) return; looping = true; perf.last = 0; last = performance.now(); requestAnimationFrame(loop); };
     for (const ev of ['scroll', 'resize']) addEventListener(ev, wake, { passive: true });
@@ -646,6 +654,7 @@ if (!window.__heroGaveUp) {
       update(now);
       if (glLost) lostStill();   // the still follows the scroll: painting, dots, then nothing once the figures would have faded
       composer.render();
+      if (!glLost && scrollY < innerHeight && now - (st.topT || -1e9) > 1500) { st.topT = now; sampleTop(); }
       if (!perf.t0) perf.t0 = now;
       if (!perf.low && now - perf.t0 > 2000) {
         if (perf.last) perf.buf.push(now - perf.last);
