@@ -166,8 +166,60 @@ async function roadPhone(root) {
   // one flight by itself, so people see that it moves
   if (!reduced) new IntersectionObserver((es, io) => { if (es[0].isIntersecting) { io.disconnect(); setTimeout(() => { if (!played) go(1); }, 700); } }, { threshold: 0.6 }).observe(stage);
 }
+// phones: the same flights pre-recorded as video (assets/map, filmed from roadPhone's drawing), so a flight is one decoded
+// frame per screen frame instead of ~10k dots; going back plays a reversed copy. Falls back to drawing if video fails.
+async function roadVideo(root) {
+  const D = await (await fetch('assets/about_land.json')).json(), names = D.stops.map(([n]) => n), last = names.length - 1;
+  const LINES = { 'Mumbai': 'Where I grew up.', 'Dubai': 'Where I went to school.', 'West Lafayette': 'Hail Purdue.' };
+  const FPS = 60, STOP = [0, 93, 216], END = STOP[last] / FPS, at = (k) => STOP[k] / FPS;
+  const stage = root.querySelector('.rmstage'), cv = stage.querySelector('canvas');
+  const dots = root.querySelector('.rmdots'), nm = root.querySelector('.rmname'), ln = root.querySelector('.rmline');
+  const mk = (src, pre) => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = pre; v.disablePictureInPicture = true; v.setAttribute('aria-hidden', 'true');
+    v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none'; v.src = src; return v; };
+  const fwd = mk('assets/map/flight.mp4', 'auto'), back = mk('assets/map/flight-back.mp4', 'none'); fwd.poster = 'assets/map/flight.webp'; back.style.visibility = 'hidden';
+  let failed = false; const fail = () => { if (failed) return; failed = true; fwd.remove(); back.remove(); dots.innerHTML = ''; cv.style.visibility = ''; roadPhone(root); };
+  fwd.addEventListener('error', fail); back.addEventListener('error', fail);
+  cv.style.visibility = 'hidden'; stage.append(fwd, back);
+  let cur = 0, busy = false, played = false;
+  names.forEach((n, k) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', n); b.innerHTML = '<span></span>'; b.addEventListener('click', (e) => { e.stopPropagation(); go(k); }); dots.append(b); });
+  const label = (k) => { nm.textContent = names[k]; ln.textContent = LINES[names[k]] || ''; [...dots.children].forEach((b, i) => b.setAttribute('aria-current', i === k)); };
+  // every wait has a time limit, so a browser that skips an event can't lock the taps
+  const once = (v, ev, ms = 1500) => new Promise((ok) => { const t = setTimeout(ok, ms); v.addEventListener(ev, () => { clearTimeout(t); ok(); }, { once: true }); });
+  const seek = async (v, t) => {
+    if (v.readyState < 1) await once(v, 'loadedmetadata', 8000);
+    if (Math.abs(v.currentTime - t) > 1e-3) { const done = once(v, 'seeked'); v.currentTime = t; await done; }
+    if (v.readyState < 2) await once(v, 'loadeddata', 8000);
+  };
+  const show = (v) => { fwd.style.visibility = v === fwd ? '' : 'hidden'; back.style.visibility = v === back ? '' : 'hidden'; };
+  async function go(k) {
+    if (busy || failed || k === cur) return; busy = true; played = true; label(k);
+    const v = k > cur ? fwd : back, a = k > cur ? at(cur) : END - at(cur), b = k > cur ? at(k) : END - at(k);
+    if (v === back && back.preload === 'none') { back.preload = 'auto'; back.load(); }
+    try {
+      await seek(v, a); show(v);
+      if (reduced) { await seek(v, b); }
+      else {
+        await v.play();
+        // stop on the city's frame; the frame callback is exact where it exists, rAF elsewhere
+        // frame callbacks stop once a video ends, so 'ended' and a timer also finish the flight
+        await new Promise((ok) => { let done = false; const end = () => { if (done) return; done = true; v.pause(); clearTimeout(t); ok(); };
+          const t = setTimeout(end, (b - a) * 1000 + 1500); v.addEventListener('ended', end, { once: true });
+          const tick = () => { if (done) return; if (v.currentTime >= b - 0.5 / FPS || v.ended) end(); else if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(tick); else requestAnimationFrame(tick); }; tick(); });
+        await seek(v, b);
+      }
+      // keep both copies on this city so the next flight starts without a jump
+      const o = v === fwd ? back : fwd; if (o.preload !== 'none') seek(o, o === fwd ? at(k) : END - at(k));
+      cur = k; dispatchEvent(new CustomEvent('map:arrive', { detail: { k, last: k === last } }));
+    } catch (e) { console.error(e); fail(); }
+    busy = false;
+  }
+  const next = () => go(cur === last ? 0 : cur + 1);
+  stage.addEventListener('click', next); stage.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } });
+  label(0);
+  if (!reduced) new IntersectionObserver((es, io) => { if (es[0].isIntersecting) { io.disconnect(); setTimeout(() => { if (!played) go(1); }, 700); } }, { threshold: 0.6 }).observe(stage);
+}
 let phoneMap = false;
-const wantPhone = () => { if (phoneMap || !narrow.matches) return; phoneMap = true; const rm = $('.roadm'); const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { io.disconnect(); roadPhone(rm); } }, { rootMargin: '800px 0px' }); io.observe(rm); };
+const wantPhone = () => { if (phoneMap || !narrow.matches) return; phoneMap = true; const rm = $('.roadm'); const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { io.disconnect(); roadVideo(rm); } }, { rootMargin: '800px 0px' }); io.observe(rm); };
 wantPhone(); narrow.addEventListener('change', wantPhone);
 
 
