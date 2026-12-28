@@ -249,10 +249,6 @@ if (!window.__heroGaveUp) {
     const adam = makeFigure('adam', A.adam, A.adamGeo, Q.segA, 3.7, A.adamDot);
     const god = makeFigure('god', A.god, A.godGeo, Q.segG, 11.2, A.godDot, A.godNeb);
     adam.mesh.renderOrder = 2; god.mesh.renderOrder = 3;
-    // preview only: click through the dot looks live
-    if (new URLSearchParams(location.search).has('looks')) import('./looks.js').then((m) => m.default({ adam, god,
-      redraw: () => { needsStatic = true; },
-      toName: () => { const r = hero.getBoundingClientRect(); scrollTo(0, scrollY + r.top + (r.height - XP - 2 * HS) * 0.62); } }));
     scene.add(adam.group, god.group);
 
     const [wx, wy, ww, wh] = M.wall.rect;
