@@ -388,7 +388,7 @@ if (!window.__heroGaveUp) {
       camera.updateProjectionMatrix();
     }
     const holdSnap = document.createElement('div'); holdSnap.className = 'holdsnap'; holdSnap.setAttribute('aria-hidden', 'true'); hero.append(holdSnap);
-    if (matchMedia('(pointer: coarse)').matches && !reduced) document.documentElement.classList.add('snapstop');
+    if (!reduced) document.documentElement.classList.add('snapstop');
     function resize() {
       // the stage is as tall as the screen with the browser bars hidden (H); framing and scroll timing use the height with them shown (HS), so nothing moves when they slide away
       W = stage.clientWidth; H = stage.clientHeight; HS = Math.min(H, $('.liftpin').clientHeight || H);
@@ -402,7 +402,7 @@ if (!window.__heroGaveUp) {
       camera.aspect = W / HS;
       st.view = -1; setView(0);
       fin.uniforms.uRes.value.set(W * curDpr, H * curDpr);
-      // touch screens: a scroll-snap point with snap-stop at the held name, so a hard flick comes to rest there instead of flying past the opening
+      // a scroll-snap point with snap-stop at the held name, so a hard flick comes to rest there instead of flying past the opening
       holdSnap.style.top = Math.round((hero.offsetHeight - XP - 2 * HS) * 0.86) + 'px';
       wallMat.uniforms.uDpr.value = curDpr;
       wallMat.uniforms.uRes.value.set(W, H);
