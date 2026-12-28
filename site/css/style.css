@@ -158,8 +158,3 @@ a { color: inherit; }
 
 html.hour-dark .cue, html.hour-dark .credit { color: rgba(244, 239, 230, 0.62); }
 html.hour-dark .cue i { background: linear-gradient(rgba(244,239,230,0), rgba(244,239,230,.6)); }
-
-
-/* a hard flick or trackpad swipe stops at the held name (snap point placed by main.js); proximity, so normal scrolling stays free */
-html.snapstop { scroll-snap-type: y proximity; }
-.holdsnap { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; scroll-snap-align: start; scroll-snap-stop: always; }

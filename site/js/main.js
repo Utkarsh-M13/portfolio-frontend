@@ -387,8 +387,6 @@ if (!window.__heroGaveUp) {
       if (H > HS + 1 || off > 0) camera.setViewOffset(W, HS, 0, off, W, H); else camera.clearViewOffset();
       camera.updateProjectionMatrix();
     }
-    const holdSnap = document.createElement('div'); holdSnap.className = 'holdsnap'; holdSnap.setAttribute('aria-hidden', 'true'); hero.append(holdSnap);
-    if (!reduced) document.documentElement.classList.add('snapstop');
     function resize() {
       // the stage is as tall as the screen with the browser bars hidden (H); framing and scroll timing use the height with them shown (HS), so nothing moves when they slide away
       W = stage.clientWidth; H = stage.clientHeight; HS = Math.min(H, $('.liftpin').clientHeight || H);
@@ -402,8 +400,6 @@ if (!window.__heroGaveUp) {
       camera.aspect = W / HS;
       st.view = -1; setView(0);
       fin.uniforms.uRes.value.set(W * curDpr, H * curDpr);
-      // a scroll-snap point with snap-stop at the held name, so a hard flick comes to rest there instead of flying past the opening
-      holdSnap.style.top = Math.round((hero.offsetHeight - XP - 2 * HS) * 0.86) + 'px';
       wallMat.uniforms.uDpr.value = curDpr;
       wallMat.uniforms.uRes.value.set(W, H);
       partMat.uniforms.uScale.value = (HS * curDpr) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
@@ -452,6 +448,19 @@ if (!window.__heroGaveUp) {
       st.auto = Math.min(1, Math.max(st.auto, T_TOUCH) + (d > 1e-4 ? HURRY : 1) * dt * (1 - T_TOUCH) * (0.35 + 1.15 * Math.sin(Math.PI * Math.min(0.97, x + 0.03))) / (1.08 * AUTO_S));
       return Math.max(st.auto, lin(r, R_LATE, R_DONE));
     }
+    // A flick that would carry you past the name before it has landed stops at the name, once.
+    // It re-arms only after scrolling back above the touch; finished or slow scrolling is never held.
+    const R_CATCH = 0.86; let caught = false;
+    addEventListener('scroll', () => {
+      if (reduced) return;
+      const r = scrollR();
+      if (r < R_TOUCH) { caught = false; return; }
+      // a jump straight past the opening (Skip to work, a link) is not a flick
+      if (caught || st.auto >= 0.999 || r <= R_CATCH || st.ps >= 0.999 || exitP() > 0.5) return;
+      caught = true;
+      const hr = hero.getBoundingClientRect();
+      scrollTo({ top: scrollY + hr.top + (hr.height - XP - 2 * HS) * R_CATCH, behavior: 'instant' });
+    }, { passive: true });
     const exitP = () => { const r = hero.getBoundingClientRect(); const total = r.height - XP - 2 * HS; return clamp((-r.top - total) / HS); };
     const credit = $('.credit');
     let frozen = false;
