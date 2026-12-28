@@ -272,6 +272,7 @@ if (!window.__heroGaveUp) {
         uReveal: { value: 0 },
         uRes: { value: new THREE.Vector2(1, 1) },
         uSparkPx: { value: new THREE.Vector2() },
+        uGlowK: { value: 1 },
       },
       vertexShader: wallVert, fragmentShader: wallFrag(Q.taps),
       depthWrite: false,
@@ -387,18 +388,22 @@ if (!window.__heroGaveUp) {
       if (H > HS + 1 || off > 0) camera.setViewOffset(W, HS, 0, off, W, H); else camera.clearViewOffset();
       camera.updateProjectionMatrix();
     }
-    function resize() {
+    function resize(force) {
       // the stage is as tall as the screen with the browser bars hidden (H); framing and scroll timing use the height with them shown (HS), so nothing moves when they slide away
+      const w0 = W, h0 = H, hs0 = HS, xp0 = XP;
       W = stage.clientWidth; H = stage.clientHeight; HS = Math.min(H, $('.liftpin').clientHeight || H);
+      // phones fire resize whenever the browser bars slide; the stage (lvh) doesn't change then, so
+      // redrawing would only clear the canvas and repaint the backlight from a stale camera
       // phones: Projects is taller than a screen, so the hero runs on by the difference to keep the stars behind all of it
       XP = Math.max(0, -parseFloat(getComputedStyle(document.getElementById('P')).marginTop) - HS);
+      if (force !== true && W === w0 && H === h0 && HS === hs0 && XP === xp0) return;
       renderer.setSize(W, H, false);
       composer.setPixelRatio(curDpr);
       composer.setSize(W, H);
       bloom.resolution.set(W * curDpr * Q.bloomRes, H * curDpr * Q.bloomRes);
       bloom.setSize(W * curDpr * Q.bloomRes, H * curDpr * Q.bloomRes);
       camera.aspect = W / HS;
-      st.view = -1; setView(0);
+      { const v = Math.max(0, st.view); st.view = -1; setView(v); }   // keep the drift, or a redraw past the opening lands the backlight elsewhere
       fin.uniforms.uRes.value.set(W * curDpr, H * curDpr);
       wallMat.uniforms.uDpr.value = curDpr;
       wallMat.uniforms.uRes.value.set(W, H);
@@ -583,8 +588,9 @@ if (!window.__heroGaveUp) {
 
       v3.copy(shared.uSpark.value).project(camera);
       const sxp = (v3.x * 0.5 + 0.5), syp = (v3.y * 0.5 + 0.5);
-      wallMat.uniforms.uSparkPx.value.set(sxp * W, syp * H);
-      st.sparkX = sxp * W; st.sparkY = (1 - syp) * H;
+      // past the hand-off the backlight around the touch point stays where it was at rest, so a
+      // redraw (the phone's bars sliding, a tab switch) can't move it
+      if (!(st.exit >= 1 && st.exS >= 0.999 && st.pxSet)) { wallMat.uniforms.uSparkPx.value.set(sxp * W, syp * H); st.sparkX = sxp * W; st.sparkY = (1 - syp) * H; st.pxSet = true; }
       const rip = fin.uniforms.uRip.value;
       rip.set(sxp, syp, tau * 0.8, reduced ? 0 : 0.018 * Math.exp(-tau * 1.25) * st.sustain);
       fin.uniforms.uFlash.value = reduced ? 0 : 0.32 * Math.exp(-tau * 13) * st.sustain;
@@ -612,7 +618,10 @@ if (!window.__heroGaveUp) {
         const g = d <= 0 ? 0 : d < L ? d * d / (2 * L) : L / 2 + (d - L);
         const nameOff = g - Math.max(0, rel);   // after the release the page itself moves the name
         intro.style.transform = nameOff > 0.5 ? `translate3d(0,${(-nameOff).toFixed(1)}px,0)` : '';
-        setView(0.3 * g);   // the figures drift up a little slower than the page, so they leave with it
+        // the figures drift up a little slower than the page, so they leave with it. The drift stops
+        // where the opening hands off (exit 1), so any redraw past it matches the resting frame
+        const dv = Math.min(d, HS + L), gv = dv <= 0 ? 0 : dv < L ? dv * dv / (2 * L) : L / 2 + (dv - L);
+        setView(0.3 * gv);
         st.fadeT = clamp(d / (0.35 * HS));   // the figures are gone before the rising name reaches them
       }
       { const ex = exitP();
@@ -621,6 +630,8 @@ if (!window.__heroGaveUp) {
         st.exS = Math.abs(ft - st.exS) > 0.6 ? ft : st.exS + (ft - st.exS) * (1 - Math.exp(-dt * 9));
         const f = 1 - smooth(0.0, 1.0, st.exS);
         adam.mat.uniforms.uFade.value = f; god.mat.uniforms.uFade.value = f;
+        // the backlight round the touch goes with the figures, so nothing glows behind Projects to jump
+        wallMat.uniforms.uGlowK.value = f;
         parts.visible = f > 0.02;
         sparkMat.uniforms.uI.value *= f; shared.uSparkI.value *= f; shared.uSweepI.value *= f;
         credit.style.opacity = ex > 0 ? String(Math.max(0, 1 - ex * 4)) : '';
@@ -662,7 +673,7 @@ if (!window.__heroGaveUp) {
       if (!perf.low && now - perf.t0 > 2000) {
         if (perf.last) perf.buf.push(now - perf.last);
         if (perf.buf.length >= 120) { const m = perf.buf.sort((x, y) => x - y)[60]; perf.buf = []; perf.slow = m > 40 ? perf.slow + 1 : 0;   // above iOS Low Power Mode's 30 fps cap, so that cap alone never blurs the opening
-          if (perf.slow >= 2 && curDpr > 1.2 && matchMedia('(pointer: coarse)').matches) { /* phones only: desktops keep full sharpness */ perf.low = true; curDpr = Math.max(1.2, curDpr * 0.75); renderer.setPixelRatio(curDpr); resize(); } }
+          if (perf.slow >= 2 && curDpr > 1.2 && matchMedia('(pointer: coarse)').matches) { /* phones only: desktops keep full sharpness */ perf.low = true; curDpr = Math.max(1.2, curDpr * 0.75); renderer.setPixelRatio(curDpr); resize(true); } }
       }
       perf.last = now;
       needsStatic = false;

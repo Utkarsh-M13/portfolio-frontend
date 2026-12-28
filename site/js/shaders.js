@@ -196,6 +196,7 @@ uniform float uDpr;
 uniform float uReveal;
 uniform vec2 uRes;
 uniform vec2 uSparkPx;
+uniform float uGlowK;
 uniform vec3 uCursor;
 uniform float uCursorI;
 uniform vec3 uHourTint;
@@ -334,8 +335,8 @@ void main(){
   if (inside > 0.001){
     vec3 field = dotField(px, uTime);
     float glow = exp(-rr * 9.0);
-    field *= 1.0 + glow * 2.2 * (0.5 + uSparkI);
-    field += SPARK * glow * 0.012 * (0.6 + uSparkI) + accent * 0.006 * exp(-rr * 4.0);
+    field *= 1.0 + glow * 2.2 * (0.5 + uSparkI) * uGlowK;
+    field += SPARK * glow * 0.012 * (0.6 + uSparkI) * uGlowK + accent * 0.006 * exp(-rr * 4.0) * uGlowK;
     col = mix(col, field, inside);
   }
   if (live > 0.0){
