@@ -1,5 +1,5 @@
 // POST /api/visit: how far one page visit got, sent by js/visit.js when the tab is hidden or closed.
-// Forwards to the Supabase "visit" function; no IPs or cookies are stored.
+// Forwards to the Supabase "visit" function; no IPs or cookies are stored. The owner's marked browsers are skipped.
 const { fromSite, fnHeaders, ipOf } = require('./_lib/guard');
 const STORE = 'https://cbsuqspirdbuiuhdkpsp.supabase.co/functions/v1/visit';
 
@@ -15,6 +15,8 @@ module.exports = async function (req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.status(405).json({ ok: false }); return; }
   if (!fromSite(req)) { res.status(403).json({ ok: false }); return; }
+  // the owner's own browsers (marked by /api/me) aren't counted
+  if (/(?:^|;\s*)um_me=1(?:;|$)/.test(String(req.headers.cookie || ''))) { res.status(204).end(); return; }
   const body = req.body;
   if (!body || typeof body !== 'object' || Array.isArray(body) || body.ping) { res.status(400).json({ ok: false }); return; }
   // a visit report is a few hundred bytes; anything big is not from the site
