@@ -77,6 +77,7 @@ html.past .corner{opacity:0;pointer-events:none}
 /* phones: a taller sky so the stars spread out, star (not label) on the point, and a clear gap before Experience */
 @media (max-width:860px){#P .o2{height:max(940px,calc(100svh + 240px));min-height:0}
 #P .o2 .o2card{bottom:88px}
+.o2card.on{cursor:pointer}.o2card .go{transition:border-color .3s,color .3s}.o2card:hover .go{color:var(--gold);border-color:var(--gold)}@media (max-width:380px){.o2card .go{letter-spacing:.07em}}
 #P .o2s{transform:translate(-50%,-18.5px)}#P .o2s.lead{transform:translate(-50%,-20.5px)}
 #P .o2::before{height:150px}}
 .tag span{text-wrap:balance}   /* no one-word last line on phones */

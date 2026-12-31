@@ -51,9 +51,11 @@ const PL = {
       const hot = (id) => { const nb = new Set(LINKS.filter((l) => l.includes(id)).flat()); stars.forEach((st) => { st.classList.toggle('sel', st.dataset.id === id); st.classList.toggle('nb', nb.has(st.dataset.id) && st.dataset.id !== id); });
         svg.querySelectorAll('line').forEach((l) => l.classList.toggle('hot', l.dataset.a === id || l.dataset.b === id)); };
       const show = (id) => { if (id === cur) return; cur = id; const p = byId[id]; hot(id); C.classList.remove('on');
-        clearTimeout(C._t); C._t = setTimeout(() => { C.innerHTML = `<div class="rn">${p.n}</div><div class="k">${esc(p.kind)} · ${esc(p.date)}</div><h3>${esc(p.title)}</h3>${p.draft ? DRAFT : `<p>${esc(p.line)}</p>${p.stat ? `<div class="st"><b>${esc(p.stat[0])}</b><span>${esc(p.stat[1])}</span></div>` : ''}`}<button class="go" type="button">Open the case study →</button>`;
-          C.querySelector('.go').addEventListener('click', () => openCS(id)); C.classList.add('on');
+        clearTimeout(C._t); C._t = setTimeout(() => { C.innerHTML = `<div class="rn">${p.n}</div><div class="k">${esc(p.kind)} · ${esc(p.date)}</div><h3>${esc(p.title)}</h3>${p.draft ? DRAFT : `<p>${esc(p.line)}</p>${p.stat ? `<div class="st"><b>${esc(p.stat[0])}</b><span>${esc(p.stat[1])}</span></div>` : ''}`}<button class="go" type="button">${esc(p.cta || 'Open the case study')}&nbsp;<span aria-hidden="true">→</span></button>`;
+          C.classList.add('on');
           if (C._tap && POS2 === PM) { const t = C.querySelector('h3').getBoundingClientRect(); if (t.bottom > innerHeight - 8) scrollBy({ top: t.bottom - innerHeight + 96, behavior: 'smooth' }); } C._tap = false; }, C._shown ? 110 : 0); C._shown = true; };
+      // the whole card opens the case study, not just its button
+      C.addEventListener('click', () => { if (cur && C.classList.contains('on')) openCS(cur); });
       const hover = matchMedia('(hover:hover)').matches;
       // short delay so crossing other stars on the way to the card doesn't switch it
       stars.forEach((st) => { if (hover) { st.addEventListener('pointerenter', () => { clearTimeout(st._h); st._h = setTimeout(() => show(st.dataset.id), 140); }); st.addEventListener('pointerleave', () => clearTimeout(st._h)); }
